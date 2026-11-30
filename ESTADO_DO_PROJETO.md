@@ -2,7 +2,18 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
-## 🟡 24/11/2026 — Grupo familiar no funil novo (marido e mulher ligados, andam juntos) · v8.100 · branch `feat/grupo-familiar` (PR aberto, aguarda OK dele)
+## 🟢 30/11/2026 — Revisão de Proteção: visual V2 + módulo novo Cotações · branch `feat/revisao-visual-v2` · publicado com OK dele ("pode botar no ar e eu valido")
+
+- **Pedido dele:** avaliar a Revisão e ver duas versões de visual; escolheu a 2 ("meu visual + Global"), sem perder nenhuma função. Depois: pegar a calculadora já validada e criar um módulo à parte no formato da tela "Cotações" do Global.
+- **`VISUAL-V2` (`revisao-protecao.html`, só tela):** texto maior (16px; 17,5px ≥1100; 18,5px ≥1500), cartões largos (1280), títulos em Sora. Topo: os botões de bastidor foram para o menu "⋯ Mais" (todos os ids iguais, nada saiu). Novos: "✎ Riscar" (lousa por cima da tela, nada é salvo) e "🔎 O que garante" (painel com busca sem acento em doenças, fraturas, cirurgias e glossário, lendo o `CONTEUDO` que o app já tinha). Impressão e arquivo do cliente não mudam. Corrigido na origem o estouro lateral do Checkout no celular.
+- **`COTACAO-V1` (módulo novo, dentro da Revisão):** aba "🧾 Cotações" com os três caminhos, Segurado (IMC e classe sugerida), planos A/B e planilha com a cobertura básica e todas as opcionais em linha (prazo, classe, capital, prêmio, IOF, total, "Por quê?"). **Sem conta nova:** escreve em `state.cen[i].linhas` e usa `calcC`, o mesmo motor e o mesmo plano da Nova proposta (total bateu nas duas telas).
+- **Trava do módulo novo:** só aparece no aparelho com a chave local `rev_cotacoes` (liga abrindo `revisao-protecao.html?cotacoes=1`, desliga com `?cotacoes=0`). É por aparelho, não por usuário. Liberar para todos = decisão dele.
+- **Conferido:** 1280 e 390, 8 áreas sem estouro, console limpo, campo ≥16px e alvos novos ≥44px no celular; portão do `vendas.html` (que não mudou) verde.
+- **Não entrou / não verificado:** não vi o Global ao vivo (segui os prints); "vai pedir exames", Registrar N/C2, Documentos, Enviar p/ LPI, lista de cotações salvas e Comparativo com concorrência; plano em duas colunas com roscas; PDF impresso, tema escuro, riscar com dedo em aparelho real e caso real dele. Ele avisou que tem ajustes de layout a listar depois de validar no ar.
+
+## ✅ 25/11/2026 — NO AR: Grupo familiar no funil novo (marido e mulher ligados, andam juntos) · v8.100 · PR 354
+
+**No ar (25/11):** OK dele → portão reaberto verde (55 telas × 6) → merge do PR 354 (main `c3b6d77`); `portao.py --servido` bateu (v8.100, hash `fa816a9e7ec9`). Na base real, só lendo: lista com 289 linhas, 2 grupos de duplicados, botão "Mesma família" nos 2, nenhum contato ligado ainda (ligar é escolha dele), 0 estouro, console limpo. **Não verificado:** ligar e mover de verdade na base real e o sync entre aparelhos.
 
 - **Pedido dele (olhando os "possíveis duplicados" por telefone):** "esses contatos não são a mesma pessoa, são segurados diferentes, porém o mesmo grupo familiar, marido e mulher… às vezes um tomador de decisão bate o martelo… deixar linkado no grupo… quando mover, os cards sempre juntinhos… tem cliente que, apesar de casado, toma decisão diferente, então um botãozinho". Na base real os 2 grupos de "duplicados" eram exatamente isso: mesmo telefone, nomes diferentes.
 - **`FAMILIA-V1` (`modulos/funil-unico.js`):** `c.familiaId` liga os cards; cada um segue sendo um negócio/segurado próprio (nada se funde).
@@ -67,7 +78,7 @@
 
 ## 🟢 RETOMAR AQUI — 23/11/2026 — PENDÊNCIAS CONSOLIDADAS (todas as sessões fechadas em 23/11, num lugar só)
 
-**Estado em 30 segundos:** Vendas LP **v8.99 no ar** (Pages conferido em 24/11 pelo conteúdo servido, hash `c86997d54089`). Revisão de Proteção com o motor de 11/11 no ar (PR 344). **Nenhum PR de código aberto, nenhum código pendente em branch.** O que sobra é decisão dele ou trabalho que ainda não começou. Os blocos 📌 logo abaixo são o fechamento de cada sessão, com o detalhe.
+**Estado em 30 segundos:** Vendas LP **v8.100 no ar** (Pages conferido em 25/11 pelo conteúdo servido, hash `fa816a9e7ec9`). Revisão de Proteção com o motor de 11/11 no ar (PR 344). **Nenhum PR de código aberto, nenhum código pendente em branch.** O que sobra é decisão dele ou trabalho que ainda não começou. Os blocos 📌 logo abaixo são o fechamento de cada sessão, com o detalhe.
 
 **Por que este bloco existe:** em 23/11 cada sessão gravou o próprio fechamento no próprio branch (`docs/estado-2026-11-23`, `claude/wizardly-sagan-bwghr3`, `claude/modest-allen-v64kpu`) e só o dos Anexos chegou à main (PR 346). Aqui estão os quatro juntos. **Regra daqui pra frente:** fechamento de sessão entra na main por PR de docs no mesmo dia; ESTADO parado em branch é ESTADO que a próxima sessão não lê.
 
