@@ -12,7 +12,7 @@
      repo: mata o 404 do favicon e dá "adicionar à tela de início" no celular.
      Service worker ficou de fora de propósito: é a única peça capaz de
      prender o app numa versão antiga, e essa decisão é do Gustavo. -->
-<title>CRM SeguroComJucá · v8.102 · Vendas LP</title>
+<title>CRM SeguroComJucá · v8.103 · Vendas LP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ================================================================
@@ -7219,6 +7219,7 @@ function planoForm(c,p){
    planilha + salvar) por cima da tela; o formulário à mão continua existindo
    para editar/excluir e para o que não está na calculadora ("Digitar à mão"). */
 function cotModal(cid){
+  if(!novoOn('cotacao')) return planoAbrirMao(cid,null);
   const c=S.contatos.find(x=>String(x.id)===String(cid)); if(!c) return toast('Escolha um negócio');
   cotModalFechar(true); atClose();
   const ov=document.createElement('div'); ov.id='cotOv'; ov.className='pl-ov';
@@ -7231,7 +7232,7 @@ function cotModal(cid){
 }
 function cotModalFechar(quieto){ const o=document.getElementById('cotOv'); if(!o) return; o.remove(); if(!quieto) render(); }
 function cotModalMao(cid){ cotModalFechar(true); planoAbrirMao(cid,null); }
-function planoAbrir(cid,pid){ return pid ? planoAbrirMao(cid,pid) : cotModal(cid); }
+function planoAbrir(cid,pid){ return (pid || !novoOn('cotacao')) ? planoAbrirMao(cid,pid) : cotModal(cid); }
 function planoAbrirMao(cid,pid){
   const c=S.contatos.find(x=>String(x.id)===String(cid)); if(!c) return;
   const p=pid?planoPorId(c,pid):null;
@@ -7240,7 +7241,7 @@ function planoAbrirMao(cid,pid){
     <div style="margin-top:12px">${planoForm(c,p)}</div>
     <div style="display:flex;gap:8px;margin-top:16px;align-items:center">
       ${p?`<button class="btn btn-ghost btn-mini" style="color:var(--verm)" onclick="planoRemover('${esc(cid)}','${esc(pid)}')">🗑 Excluir</button>`:''}
-      ${p&&p.cotId?`<button class="btn btn-s btn-mini" onclick="cotModal('${esc(cid)}')">Abrir na cotação</button>`:''}
+      ${p&&p.cotId&&novoOn('cotacao')?`<button class="btn btn-s btn-mini" onclick="cotModal('${esc(cid)}')">Abrir na cotação</button>`:''}
       <button class="btn btn-ghost" style="margin-left:auto" onclick="atClose()">Cancelar</button>
       <button class="btn btn-p" onclick="planoSalvar('${esc(cid)}',${p?`'${esc(pid)}'`:'null'})">Salvar</button>
     </div>`);
@@ -8058,11 +8059,13 @@ window.addEventListener('message',e=>{ if(e.origin!==location.origin) return; if
 function viewPlanos(){
   const lista=meusContatos().filter(c=>c.planos.length);
   if(PL_CID && !meusContatos().some(c=>String(c.id)===PL_CID)) PL_CID='';
-  const abas=`<div class="pl-abas" role="tablist">
+  /* COTACAO-TRAVA-V1 (01/12/2026): fora da base dele a tela é a de antes — sem abas, sem planilha, simulação à mão. */
+  const cotOn=novoOn('cotacao');
+  const abas=!cotOn?'':`<div class="pl-abas" role="tablist">
       <button type="button" role="tab" class="${PL_ABA==='sim'?'on':''}" aria-selected="${PL_ABA==='sim'}" onclick="pcotAba('sim')">Cotação</button>
       <button type="button" role="tab" class="${PL_ABA==='funil'?'on':''}" aria-selected="${PL_ABA==='funil'}" onclick="pcotAba('funil')">No funil (<span id="plQtd">${plNoFunil()}</span>)</button>
     </div>`;
-  if(PL_ABA==='sim'){
+  if(cotOn && PL_ABA==='sim'){
     const ops=meusContatos().filter(c=>!ETAPAS_ENCERR.includes(c.etapa)||planosDe(c).length);
     $('#main').innerHTML=`
     <h1 class="pg">Planos &amp; Simulações</h1>
@@ -8088,10 +8091,10 @@ function viewPlanos(){
     ${abas}
     ${(()=>{ const semPlano=meusContatos().filter(c=>!planosDe(c).length&&!ETAPAS_ENCERR.includes(c.etapa));
       return `<div class="card" style="padding:10px 13px;margin-bottom:12px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-        <b style="font-size:13.5px">Nova cotação para</b>
+        <b style="font-size:13.5px">${cotOn?'Nova cotação para':'Criar simulação para'}</b>
         <select id="pl_alvo" data-so-leitura="lido no clique de + Nova cotação (planoAbrir)" style="min-width:190px">${semPlano.concat(meusContatos().filter(c=>planosDe(c).length))
           .map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${planosDe(c).length?' ('+planosDe(c).length+')':''}</option>`).join('')||'<option value="">— nenhum negócio —</option>'}</select>
-        <button class="btn btn-p btn-mini" onclick="planoAbrir(($('#pl_alvo')||{}).value,null)">+ Nova cotação</button>
+        <button class="btn btn-p btn-mini" onclick="planoAbrir(($('#pl_alvo')||{}).value,null)">${cotOn?'+ Nova cotação':'+ Nova simulação'}</button>
       </div>`; })()}
     ${lista.length? lista.map(c=>{
       const menor=Math.min(...c.planos.map(p=>p.premio));
@@ -8100,7 +8103,7 @@ function viewPlanos(){
           <span class="nm">${esc(c.nome)}</span> ${badgeEtapa(c.etapa)}
           ${c.planos[0].parceiro? `<span class="badge b-roxo">Parceiro: ${esc(c.planos[0].parceiro)}</span>`:''}
           <span style="font-size:11.5px;color:var(--muted)">· ${c.planos.length} variantes · base ${esc(c.planos[0].base)}</span>
-          <button class="btn btn-s btn-mini" style="margin-left:auto" onclick="plCotCliente('${esc(c.id)}')">Abrir na planilha</button>
+          ${cotOn?`<button class="btn btn-s btn-mini" style="margin-left:auto" onclick="plCotCliente('${esc(c.id)}')">Abrir na planilha</button>`:''}
         </div>
         <div class="tab-variantes"><table>
           <thead><tr><th>Variante</th><th>Capital base</th><th>Coberturas</th><th>Prêmio/mês</th><th>≈ por dia</th><th>Status</th></tr></thead>
@@ -18425,6 +18428,7 @@ const MODS={
    Início, um campo da ficha, uma coluna — que é onde a maior parte do que ele
    pede nasce. */
 const NOVO_SO_MEU={
+  'cotacao':{o:'🧾 Cotação no formato do Global dentro do Planos & Simulações (planilha com preço calculado; salvar grava a simulação no negócio; simulação nova abre a cotação simples) — os outros seguem com a tela e o formulário de antes',desde:'2026-12-01'},   /* COTACAO-TRAVA-V1: ele valida as tabelas antes de liberar pro Daniel */
   'foto-wa':{o:'📷 Foto do WhatsApp nos contatos do funil novo (lista, card do quadro e ficha) — vem do sync da Umbler, casa pelo telefone',desde:'2026-11-23'},   /* FOTO-WA-V1 */
   'inicio-dia':{o:'☀️ Início com paridade Global: "O seu dia · para resolver hoje", "Hoje em 6 números" e o olho que esconde os R$',desde:'2026-11-09'},
   'etiquetas-gcal':{o:'🏷️ Etiquetas do Google Agenda: todo evento que o CRM cria sai com a etiqueta certa (OI/FF, P/C, C2, RCP/FF, RCP/PC, DELIVERY, TA/PIPE, LEMBRETE, URGENTE, OUTROS)',desde:'2026-11-09'},   /* ETIQUETAS-V1 */

@@ -2,7 +2,16 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
-## 🟡 01/12/2026 (noite) — "+ Simulação" vira **cotação simples** (formato Global) · v8.102 · branch `feat/cotacao-simples` · **NÃO publicado, aguardando OK dele**
+## 🟢 01/12/2026 (fim) — Cotação nova **TRAVADA só na base dele** + selo de validação na planilha · v8.103 · branch `feat/cotacao-trava` · publicado com OK dele ("Sim, trava")
+
+- **Por quê:** ele pediu para conferir se tabelas e valores estavam validados antes de liberar pro Daniel ("deixa eu usar no app e aí só confirmo e você libera"). Conferi no banco (`lp_perfis`): o Daniel JÁ tinha `planos:true`, então via a cotação desde a v8.101. Victor e Rebeca têm `planos:false`. **Erro meu:** publiquei como "melhoria de módulo já usado" sem olhar quem tinha o módulo nem o selo das tabelas. **Lição: preço calculado novo é "regra que muda número" — nasce em `NOVO_SO_MEU`, e antes de publicar olhar `lp_perfis`.**
+- **`COTACAO-TRAVA-V1`:** chave `cotacao` em `NOVO_SO_MEU`. Fora da base dele o Planos & Simulações é a tela de antes (sem abas, sem planilha, "+ Nova simulação" abre o formulário à mão). **Liberar pro Daniel = decisão dele no chat.**
+- **Estado das tabelas (catálogo do motor, 34 produtos):** 4 `validado` (Vida e Saúde, Temporário Preferencial, DG Plus 5H, DG Plus opcional) · 22 `planilha` (nunca conferidos contra o LP Business: quase todas as opcionais e o Vida Inteira Modificado) · 4 `divergente` (Vida Inteira, Temporário, Decrescente e Renda Familiar como BASE; TM +12% e FI +14% em 04/09, que as notas de 11/11 atribuem a base × opcional) · 2 `aproximado` (Vida e Saúde 360, Morte Acidental até 75) · 2 `app` (sem tarifa local).
+- **`COTACAO-SELO-V1`:** cada linha da planilha mostra o selo ("✓ conferido no LP Business", "tabela não conferida", "diverge do LP Business", "aproximado", "cotar no LP Business") e há uma legenda no pé. Não aparece na apresentação ao cliente.
+- **Conferido:** como admin a cotação aparece com selos (2 conferidos, 18 não conferidos, 1 aproximado nas 21 linhas iniciais); simulando `novoOn('cotacao')=false` somem abas e planilha e "+ Nova simulação" abre o formulário à mão; portão aberto.
+- **Pendente:** ele usar e validar; conferir as 22 tabelas `planilha` contra o LP Business (precisa de cotações dele); decidir os 4 selos `divergente`.
+
+## 🟢 01/12/2026 (noite) — "+ Simulação" vira **cotação simples** (formato Global) · **v8.102 NO AR** · PR 358 (merge `6c56745`) · publicado com OK dele ("Pode publicar")
 
 - **A v8.101 (bloco abaixo) JÁ ESTÁ NO AR:** PR 356, merge `a2f754e`, publicado com OK dele ("Pode publicar"). Servido conferido pelo conteúdo: `vendas.html` `827259f0720f`, `revisao-protecao.html` `7d584320d5e8`, `cotacoes.html` `a8c6c470ad92`. (O título do bloco abaixo ainda diz "não publicado" — este registro corrige.)
 - **Pedido dele, olhando o cartão "Nova simulação" (prêmio à mão) ao lado do Global:** "melhora visual desse card e funcionalidade dele, coloca aqui como cotação, formato cotação simples… cria novo plano só com as informações obrigatórias, depois pode salvar — mesma dinâmica que o LP Business".
