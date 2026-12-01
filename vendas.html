@@ -12,7 +12,7 @@
      repo: mata o 404 do favicon e dá "adicionar à tela de início" no celular.
      Service worker ficou de fora de propósito: é a única peça capaz de
      prender o app numa versão antiga, e essa decisão é do Gustavo. -->
-<title>CRM SeguroComJucá · v8.101 · Vendas LP</title>
+<title>CRM SeguroComJucá · v8.102 · Vendas LP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ================================================================
@@ -1632,11 +1632,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 .pl-frame.cheia{position:fixed;inset:0;z-index:300;margin:0;border-radius:0;background:#fff;display:flex;flex-direction:column}
 .pl-frame.cheia .pl-sair{display:flex;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--line,#d9dee7)}
 .pl-frame.cheia iframe{flex:1;height:auto;min-height:0}
+/* COTACAO-SIMPLES-V1: a cotação abre por cima da tela (z94: acima da ficha z90, abaixo dos avisos z95) */
+.pl-ov{position:fixed;inset:0;z-index:94;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:3vh 3vw}
+.pl-ovc{background:#f3f5f9;border-radius:16px;width:min(1320px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.pl-ovh{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line,#d9dee7)}
+.pl-ovh .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.pl-ovh .t b{font-size:16px}
+.pl-ovh .t span{font-size:13px;color:var(--muted,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ovc iframe{flex:1;width:100%;border:0;display:block;min-height:0}
 @media (max-width:760px){
   .pl-abas button{min-height:44px}
   .pl-bar select{min-width:0;max-width:none;width:100%;flex:1 1 100%;font-size:16px;min-height:44px}
   .pl-bar .btn,.pl-frame .pl-sair .btn{min-height:44px}
   .pl-frame iframe{height:calc(100dvh - 190px);min-height:480px}
+  .pl-ov{padding:0}
+  .pl-ovc{border-radius:0;height:100dvh;width:100%}
+  .pl-ovh{padding:8px 10px calc(8px) max(10px,env(safe-area-inset-left,0px))}
+  .pl-ovh .btn{min-height:44px}
 }
 </style>
 </head>
@@ -7199,7 +7211,28 @@ function planoForm(c,p){
     <div style="margin-top:8px"><label class="pl-r">Status</label>
       <select id="pl_status" style="width:100%">${PLANO_STATUS.map(x=>`<option ${((p&&p.status)||PLANO_STATUS[0])===x?'selected':''}>${x}</option>`).join('')}</select></div>`;
 }
-function planoAbrir(cid,pid){
+/* == COTACAO-SIMPLES-V1 (01/12/2026) =========================================
+   Palavra dele, olhando o cartão "Nova simulação" (prêmio digitado à mão) ao
+   lado do Global: "coloca aqui como cotação, formato cotação simples… cria o
+   plano só com as informações obrigatórias, depois salva — mesma dinâmica do
+   LP Business". Então simulação NOVA abre a cotação simples (segurado +
+   planilha + salvar) por cima da tela; o formulário à mão continua existindo
+   para editar/excluir e para o que não está na calculadora ("Digitar à mão"). */
+function cotModal(cid){
+  const c=S.contatos.find(x=>String(x.id)===String(cid)); if(!c) return toast('Escolha um negócio');
+  cotModalFechar(true); atClose();
+  const ov=document.createElement('div'); ov.id='cotOv'; ov.className='pl-ov';
+  ov.innerHTML=`<div class="pl-ovc" role="dialog" aria-modal="true" aria-label="Cotação">
+    <div class="pl-ovh"><div class="t"><b>Cotação</b><span>${esc(c.nome)} · Salvar guarda cada plano como simulação deste negócio</span></div>
+      <button class="btn btn-ghost btn-mini" onclick="cotModalMao('${esc(c.id)}')">Digitar à mão</button>
+      <button class="btn btn-p btn-mini" onclick="cotModalFechar()">✕ Fechar</button></div>
+    <iframe id="cotFrameM" src="${esc(plCotUrl(c.id)+'&simples=1')}" title="Cotação"></iframe></div>`;
+  document.body.appendChild(ov);
+}
+function cotModalFechar(quieto){ const o=document.getElementById('cotOv'); if(!o) return; o.remove(); if(!quieto) render(); }
+function cotModalMao(cid){ cotModalFechar(true); planoAbrirMao(cid,null); }
+function planoAbrir(cid,pid){ return pid ? planoAbrirMao(cid,pid) : cotModal(cid); }
+function planoAbrirMao(cid,pid){
   const c=S.contatos.find(x=>String(x.id)===String(cid)); if(!c) return;
   const p=pid?planoPorId(c,pid):null;
   atModal(`<h2>${p?'Editar simulação':'Nova simulação'}</h2>
@@ -7207,6 +7240,7 @@ function planoAbrir(cid,pid){
     <div style="margin-top:12px">${planoForm(c,p)}</div>
     <div style="display:flex;gap:8px;margin-top:16px;align-items:center">
       ${p?`<button class="btn btn-ghost btn-mini" style="color:var(--verm)" onclick="planoRemover('${esc(cid)}','${esc(pid)}')">🗑 Excluir</button>`:''}
+      ${p&&p.cotId?`<button class="btn btn-s btn-mini" onclick="cotModal('${esc(cid)}')">Abrir na cotação</button>`:''}
       <button class="btn btn-ghost" style="margin-left:auto" onclick="atClose()">Cancelar</button>
       <button class="btn btn-p" onclick="planoSalvar('${esc(cid)}',${p?`'${esc(pid)}'`:'null'})">Salvar</button>
     </div>`);
@@ -8016,10 +8050,10 @@ function cotReceber(d){
   if(!n) return toast('A cotação ainda não tem preço — nada foi para o negócio');
   salvar();
   const q=$('#plQtd'); if(q) q.textContent=String(plNoFunil());
-  if(ativ) planoPerguntarPremio(c.id,ativ.id);
+  if(ativ){ plCheia(false); planoPerguntarPremio(c.id,ativ.id); }
   else toast(`${n} simulaç${n>1?'ões':'ão'} guardada${n>1?'s':''} no negócio de ${String(c.nome||'').split(' ')[0]}`,true);
 }
-window.addEventListener('message',e=>{ if(e.origin!==location.origin) return; const f=$('#cotFrame'); if(!f||e.source!==f.contentWindow) return;
+window.addEventListener('message',e=>{ if(e.origin!==location.origin) return; if(![$('#cotFrame'),$('#cotFrameM')].some(f=>f&&e.source===f.contentWindow)) return;
   const d=e.data||{}; if(d.tipo==='cot-salva') cotReceber(d); });
 function viewPlanos(){
   const lista=meusContatos().filter(c=>c.planos.length);
@@ -8054,10 +8088,10 @@ function viewPlanos(){
     ${abas}
     ${(()=>{ const semPlano=meusContatos().filter(c=>!planosDe(c).length&&!ETAPAS_ENCERR.includes(c.etapa));
       return `<div class="card" style="padding:10px 13px;margin-bottom:12px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-        <b style="font-size:13.5px">Simulação digitada à mão para</b>
-        <select id="pl_alvo" data-so-leitura="lido no clique de + Nova simulação (planoAbrir)" style="min-width:190px">${semPlano.concat(meusContatos().filter(c=>planosDe(c).length))
+        <b style="font-size:13.5px">Nova cotação para</b>
+        <select id="pl_alvo" data-so-leitura="lido no clique de + Nova cotação (planoAbrir)" style="min-width:190px">${semPlano.concat(meusContatos().filter(c=>planosDe(c).length))
           .map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${planosDe(c).length?' ('+planosDe(c).length+')':''}</option>`).join('')||'<option value="">— nenhum negócio —</option>'}</select>
-        <button class="btn btn-s btn-mini" onclick="planoAbrir(($('#pl_alvo')||{}).value,null)">+ Lançar à mão</button>
+        <button class="btn btn-p btn-mini" onclick="planoAbrir(($('#pl_alvo')||{}).value,null)">+ Nova cotação</button>
       </div>`; })()}
     ${lista.length? lista.map(c=>{
       const menor=Math.min(...c.planos.map(p=>p.premio));
