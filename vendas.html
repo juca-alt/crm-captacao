@@ -12,7 +12,7 @@
      repo: mata o 404 do favicon e dá "adicionar à tela de início" no celular.
      Service worker ficou de fora de propósito: é a única peça capaz de
      prender o app numa versão antiga, e essa decisão é do Gustavo. -->
-<title>CRM SeguroComJucá · v8.100 · Vendas LP</title>
+<title>CRM SeguroComJucá · v8.101 · Vendas LP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ================================================================
@@ -1618,6 +1618,26 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
   .pc-doc-v{text-align:left}
 }
 @media print{ .pc-doc{border:none;padding:0} }
+</style>
+<style id="pl-cot-css">
+/* COTACAO-NO-CRM-V1 (01/12/2026): planilha de Cotações dentro do Planos & Simulações */
+.pl-abas{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.pl-abas button{min-height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line,#d9dee7);background:#fff;font:inherit;font-weight:600;cursor:pointer;color:inherit}
+.pl-abas button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.pl-bar{padding:10px 13px;margin-bottom:10px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.pl-bar select{min-width:220px;flex:1;max-width:420px}
+.pl-frame{padding:0;overflow:hidden}
+.pl-frame iframe{width:100%;height:calc(100vh - 250px);min-height:540px;border:0;display:block}
+.pl-frame .pl-sair{display:none}
+.pl-frame.cheia{position:fixed;inset:0;z-index:300;margin:0;border-radius:0;background:#fff;display:flex;flex-direction:column}
+.pl-frame.cheia .pl-sair{display:flex;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--line,#d9dee7)}
+.pl-frame.cheia iframe{flex:1;height:auto;min-height:0}
+@media (max-width:760px){
+  .pl-abas button{min-height:44px}
+  .pl-bar select{min-width:0;max-width:none;width:100%;flex:1 1 100%;font-size:16px;min-height:44px}
+  .pl-bar .btn,.pl-frame .pl-sair .btn{min-height:44px}
+  .pl-frame iframe{height:calc(100dvh - 190px);min-height:480px}
+}
 </style>
 </head>
 <body>
@@ -7114,7 +7134,8 @@ function planoNormalizar(p){
     capital:Number(p.capital)||0, cobs:String(p.cobs||'').trim(), premio:Number(p.premio)||0,
     parceiro:String(p.parceiro||'').trim(),
     status: PLANO_STATUS.includes(p.status)? p.status : PLANO_STATUS[0],
-    criadoEm:p.criadoEm||hojeISO() };
+    criadoEm:p.criadoEm||hojeISO(),
+    ...(p.cotId? {cotId:String(p.cotId), cotCen:String(p.cotCen||'')} : {}) };   /* COTACAO-NO-CRM-V1: de qual cotação/plano veio */
 }
 function planosDe(c){ if(!c) return []; if(!Array.isArray(c.planos)) c.planos=[]; return c.planos; }
 /* == NEG-O-QUE-VENDE-V1 (01/09) ============================================
@@ -7959,17 +7980,84 @@ function salvarNovoContato(){
 }
 
 /* ═══════════════════ VIEW: PLANOS ═══════════════════ */
+/* == COTACAO-NO-CRM-V1 (01/12/2026) ==========================================
+   Palavra dele: "já temos um módulo, melhor caminho é ajustar esse conforme
+   referência Global CRM". A planilha de Cotações (cobertura básica + opcionais
+   em linha, preço pelo motor da calculadora) passa a ser a primeira aba deste
+   módulo. Ela mora em revisao-protecao.html?modo=cotacoes (o motor não é
+   copiado) e entra aqui por iframe, como a Revisão. Com um negócio escolhido,
+   "Salvar" na planilha manda cada plano (A, B…) para cá e ele vira simulação
+   do negócio — some o prêmio digitado à mão. A aba "No funil" é a tela de
+   antes, inteira. Nada disso toca o banco além do que `salvar()` já faz. */
+let PL_ABA='sim', PL_CID='';
+function plCotUrl(cid){
+  const u=new URLSearchParams(); u.set('modo','cotacoes'); u.set('emb','1');
+  const c=cid? S.contatos.find(x=>String(x.id)===String(cid)) : null;
+  if(c){ u.set('cid',String(c.id)); u.set('cn',c.nome||''); if(c.nascimento) u.set('cnasc',c.nascimento);
+    if(c.idade!=null&&c.idade!=='') u.set('cidade_anos',String(c.idade));
+    u.set('csexo',String(c.sexo||'').toUpperCase().startsWith('F')?'F':'M');
+    const p=planosDe(c).find(x=>x.cotId); if(p) u.set('abrir',p.cotId); }
+  return 'revisao-protecao.html?'+u.toString();
+}
+function pcotAba(v){ PL_ABA=v==='funil'?'funil':'sim'; render(); }
+function plCotCliente(cid){ PL_CID=String(cid||''); PL_ABA='sim'; render(); }
+function plCheia(on){ const w=$('#plWrap'); if(w) w.classList.toggle('cheia',!!on); }
+function plNoFunil(){ return meusContatos().reduce((s,c)=>s+planosDe(c).length,0); }
+function cotReceber(d){
+  const c=S.contatos.find(x=>String(x.id)===String(d.cid)); if(!c||!Array.isArray(d.planos)) return;
+  const l=planosDe(c); let n=0, ativ=null;
+  d.planos.forEach(q=>{ if(!q||!(Number(q.premio)>0)) return;
+    const dados={nome:String(q.nome||'Plano').slice(0,80), base:String(q.base||'').slice(0,120), capital:Number(q.capital)||0,
+                 cobs:String(q.cobs||'').slice(0,400), premio:Number(q.premio)};
+    const p=l.find(x=>x.cotId===String(d.cotId)&&x.cotCen===String(q.cen));
+    if(p){ Object.assign(p,dados); if(p.status==='Ativado'&&planoPremioDivergente(c,p)) ativ=p; }
+    else l.push(planoNormalizar(Object.assign(dados,{cotId:d.cotId, cotCen:q.cen})));
+    n++; });
+  if(!n) return toast('A cotação ainda não tem preço — nada foi para o negócio');
+  salvar();
+  const q=$('#plQtd'); if(q) q.textContent=String(plNoFunil());
+  if(ativ) planoPerguntarPremio(c.id,ativ.id);
+  else toast(`${n} simulaç${n>1?'ões':'ão'} guardada${n>1?'s':''} no negócio de ${String(c.nome||'').split(' ')[0]}`,true);
+}
+window.addEventListener('message',e=>{ if(e.origin!==location.origin) return; const f=$('#cotFrame'); if(!f||e.source!==f.contentWindow) return;
+  const d=e.data||{}; if(d.tipo==='cot-salva') cotReceber(d); });
 function viewPlanos(){
   const lista=meusContatos().filter(c=>c.planos.length);
+  if(PL_CID && !meusContatos().some(c=>String(c.id)===PL_CID)) PL_CID='';
+  const abas=`<div class="pl-abas" role="tablist">
+      <button type="button" role="tab" class="${PL_ABA==='sim'?'on':''}" aria-selected="${PL_ABA==='sim'}" onclick="pcotAba('sim')">Cotação</button>
+      <button type="button" role="tab" class="${PL_ABA==='funil'?'on':''}" aria-selected="${PL_ABA==='funil'}" onclick="pcotAba('funil')">No funil (<span id="plQtd">${plNoFunil()}</span>)</button>
+    </div>`;
+  if(PL_ABA==='sim'){
+    const ops=meusContatos().filter(c=>!ETAPAS_ENCERR.includes(c.etapa)||planosDe(c).length);
+    $('#main').innerHTML=`
+    <h1 class="pg">Planos &amp; Simulações</h1>
+    <div class="sub">Monte a cotação na planilha: o preço sai da calculadora. Com um negócio escolhido, Salvar guarda cada plano como simulação dele.</div>
+    ${abas}
+    <div class="card pl-bar">
+      <b style="font-size:13.5px">Cotação para</b>
+      <select id="pl_cli" aria-label="Negócio que recebe a cotação" onchange="plCotCliente(this.value)">
+        <option value="">— sem negócio (só simular) —</option>
+        ${ops.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===PL_CID?'selected':''}>${esc(c.nome)}${planosDe(c).length?' ('+planosDe(c).length+')':''}</option>`).join('')}
+      </select>
+      <button class="btn btn-s btn-mini" onclick="plCheia(true)">⛶ Tela cheia</button>
+    </div>
+    <div class="card pl-frame" id="plWrap">
+      <div class="pl-sair"><button class="btn btn-p btn-mini" onclick="plCheia(false)">✕ Sair da tela cheia</button></div>
+      <iframe id="cotFrame" src="${esc(plCotUrl(PL_CID))}" title="Cotações"></iframe>
+    </div>`;
+    return;
+  }
   $('#main').innerHTML=`
     <h1 class="pg">Planos &amp; Simulações</h1>
-    <div class="sub">Leque de variantes por cliente — o formato real da negociação (visto no caso CINQ/Artur): nunca UMA simulação, sempre opções de ancoragem.</div>
+    <div class="sub">Simulações guardadas em cada negócio. Ativar uma oferece usar o prêmio dela no negócio.</div>
+    ${abas}
     ${(()=>{ const semPlano=meusContatos().filter(c=>!planosDe(c).length&&!ETAPAS_ENCERR.includes(c.etapa));
       return `<div class="card" style="padding:10px 13px;margin-bottom:12px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-        <b style="font-size:13.5px">Criar simulação para</b>
+        <b style="font-size:13.5px">Simulação digitada à mão para</b>
         <select id="pl_alvo" data-so-leitura="lido no clique de + Nova simulação (planoAbrir)" style="min-width:190px">${semPlano.concat(meusContatos().filter(c=>planosDe(c).length))
           .map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${planosDe(c).length?' ('+planosDe(c).length+')':''}</option>`).join('')||'<option value="">— nenhum negócio —</option>'}</select>
-        <button class="btn btn-p btn-mini" onclick="planoAbrir(($('#pl_alvo')||{}).value,null)">+ Nova simulação</button>
+        <button class="btn btn-s btn-mini" onclick="planoAbrir(($('#pl_alvo')||{}).value,null)">+ Lançar à mão</button>
       </div>`; })()}
     ${lista.length? lista.map(c=>{
       const menor=Math.min(...c.planos.map(p=>p.premio));
@@ -7978,6 +8066,7 @@ function viewPlanos(){
           <span class="nm">${esc(c.nome)}</span> ${badgeEtapa(c.etapa)}
           ${c.planos[0].parceiro? `<span class="badge b-roxo">Parceiro: ${esc(c.planos[0].parceiro)}</span>`:''}
           <span style="font-size:11.5px;color:var(--muted)">· ${c.planos.length} variantes · base ${esc(c.planos[0].base)}</span>
+          <button class="btn btn-s btn-mini" style="margin-left:auto" onclick="plCotCliente('${esc(c.id)}')">Abrir na planilha</button>
         </div>
         <div class="tab-variantes"><table>
           <thead><tr><th>Variante</th><th>Capital base</th><th>Coberturas</th><th>Prêmio/mês</th><th>≈ por dia</th><th>Status</th></tr></thead>
@@ -7991,7 +8080,7 @@ function viewPlanos(){
             <td><select class="status-sel" onchange="setPlanoStatusG('${esc(c.id)}','${esc(p.id)}',this.value)">${PLANO_STATUS.map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
           </tr>`).join('')}
           </tbody></table></div>
-        <div style="font-size:11px;color:var(--muted);margin-top:9px">Menor prêmio destacado em verde. Fase 2: anexar o PDF "Solução de Proteção Personalizada" de cada variante + comparador contra proposta concorrente (caso Azos/MAG).</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:9px">Menor prêmio destacado em verde.</div>
       </div>`;
     }).join('') : '<div class="card vazio">Nenhum plano cadastrado ainda — os planos entram pela ficha do contato (seção Planos).</div>'}`;
 }

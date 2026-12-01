@@ -1223,7 +1223,7 @@ body.apz-on{overflow:hidden}
 @media print{ #v2Lousa,#v2Pal,.mais-pop{display:none!important} }
 </style>
 <script>/* COTACAO-V2: a tela Cotações é um módulo à parte; este arquivo só empresta o motor de preço */
-if(/[?&]modo=cotacoes\b/.test(location.search)){ document.documentElement.classList.add('modo-cot'); document.title='Cotações · SeguroComJucá'; }</script>
+if(/[?&]modo=cotacoes\b/.test(location.search)){ document.documentElement.classList.add('modo-cot'); document.title='Cotações · SeguroComJucá'; if(/[?&]emb=1\b/.test(location.search)) document.documentElement.classList.add('cot-emb'); }</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style id="cot-css">
 /* COTACAO-V2 (30/11/2026): módulo Cotações em tela própria (cotacoes.html → ?modo=cotacoes). Nada da Revisão aparece. */
@@ -1242,6 +1242,10 @@ html.modo-cot #cotApp{display:block;--n:#0f2747;--n2:#1d3a66;--tx:#16233a;--mu:#
 .gq-rail hr{width:34px;border:0;border-top:1px solid rgba(255,255,255,.22);margin:4px 0}
 .gq-rail .sp{flex:1}
 .gq-main{margin-left:88px;min-width:0}
+/* COTACAO-NO-CRM-V1: embutida no CRM (?emb=1) o menu é o do CRM; somem o trilho azul e a barra de voltar */
+html.cot-emb .gq-rail,html.cot-emb .gq-top{display:none}
+html.cot-emb .gq-main{margin-left:0}
+html.cot-emb .gq-foot{left:0}
 .gq-top{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;top:0;z-index:20}
 .gq-menu{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--ln);border-radius:12px;background:#fff;color:var(--tx);font-weight:600;text-decoration:none;font-size:.95rem}
 .gq-top .t{color:var(--mu);font-size:.9rem}
@@ -1352,6 +1356,11 @@ html.modo-cot #cotApp{display:block;--n:#0f2747;--n2:#1d3a66;--tx:#16233a;--mu:#
   .gq-mo{grid-column:1/-1;grid-row:2}
   .gq-xc{grid-column:9;grid-row:1}
   .gq-r.vz .gq-mo{display:none}
+}
+@media (max-width:1040px) and (min-width:861px){
+  .gq-pg{padding-left:16px;padding-right:16px}
+  .gq-tb{padding-left:12px;padding-right:12px}
+  .gq-r{grid-template-columns:minmax(100px,2fr) 78px 108px 56px 124px 92px 64px 104px 28px;gap:6px}
 }
 @media (max-width:980px){ .gq-vias{grid-template-columns:1fr} .gq-via{min-height:0} .gq-seg{grid-template-columns:1fr 1fr} .gq-seg .nome{grid-column:1/-1} }
 @media (max-width:860px){
@@ -2714,6 +2723,11 @@ const VAZIO = () => ({
 let state = VAZIO();
 const MODO_COT = /[?&]modo=cotacoes\b/.test(location.search);   /* COTACAO-V2: tela Cotações (módulo à parte) */
 const KEY = MODO_COT ? 'cotacoes-lp-v1' : 'revisao-prudential-v1';
+/* COTACAO-NO-CRM-V1 (01/12/2026): embutida no Planos & Simulações do CRM. `cid` = negócio do funil que recebe a cotação ao salvar. */
+const COT_Q = new URLSearchParams(location.search);
+const COT_EMB = MODO_COT && COT_Q.get('emb') === '1', COT_CID = MODO_COT ? (COT_Q.get('cid') || '') : '', COT_ABRIR = MODO_COT ? (COT_Q.get('abrir') || '') : '';
+const COT_CLI = (MODO_COT && COT_CID) ? {nome:COT_Q.get('cn') || '', nasc:COT_Q.get('cnasc') || '', idade:COT_Q.get('cidade_anos') || '', sexo:COT_Q.get('csexo') === 'F' ? 'F' : 'M'} : null;
+const COT_QS = MODO_COT ? '?modo=cotacoes' + (COT_EMB ? '&emb=1' : '') + (COT_CID ? '&cid=' + encodeURIComponent(COT_CID) : '') : '';
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 function load(){
   let achou = false;
@@ -9438,7 +9452,7 @@ function paramsCliente(qs){
   if (q.fumante) c.fumante = true;
   state.ui.aba = ABAS.some(a => a[0] === q.aba) ? q.aba : 'prop';
   save();
-  try{ history.replaceState(null, '', location.pathname + (MODO_COT ? '?modo=cotacoes' : '')); }catch(e){}
+  try{ history.replaceState(null, '', location.pathname + COT_QS); }catch(e){}
   bindCliente(); render();
 })();
 
@@ -10177,16 +10191,38 @@ async function rvAbrirHist(ent, apresentar){
       +'<p class="nt">Simulação. O valor final depende da análise e aceitação da seguradora.</p></div>';
     el.hidden=false; el.scrollTop=0;
   }
+  /* COTACAO-NO-CRM-V1: cada plano (A, B…) vira uma simulação do negócio no CRM. Sempre o valor MENSAL, que é o que o funil usa. */
+  function paraCRM(){
+    if(!COT_CID || window.parent===window) return false;
+    var planos=state.cen.map(function(c){ var mqc=mqcSumDe(c), t=0, nomes=[], b=null;
+      (c.linhas||[]).forEach(function(l){ var p=PRODS[l.pid]; if(!p) return; var r=calcC(c, l, state.cliente, mqc).r; if(!r || !r.ok) return; t+=r.mensal; if(p.tipo==='base'){ if(!b) b={p:p, l:l}; } else nomes.push(p.nome); });
+      return {cen:c.id, nome:c.nome||'Plano', base:b ? b.p.nome+' · '+(b.l.prazo>=60 ? 'até '+b.l.prazo : b.l.prazo+' anos') : '', capital:mqc || (b ? b.l.capital : 0), cobs:nomes.join(' + '), premio:Math.round(t*100)/100}; });
+    try{ window.parent.postMessage({tipo:'cot-salva', cid:COT_CID, cotId:state.cotId, planos:planos}, location.origin); return true; }catch(_){ return false; }
+  }
   function guarda(){
     var s=resumo(), l=salvas(), reg={id:state.cotId, nome:(state.cliente.nome||'').trim()||'Sem nome', quando:new Date().toISOString(), total:s.tot, per:state.ui.periodo, n:s.n, planos:state.cen.length,
       dados:JSON.parse(JSON.stringify({cliente:state.cliente, cen:state.cen, ui:{periodo:state.ui.periodo, cotCen:ci(), cotMil:!!state.ui.cotMil}}))};
     l=l.filter(function(x){ return x.id!==reg.id; }); l.unshift(reg);
     var ok=gravaSalvas(l); desenha();
-    toast(ok ? 'Cotação salva neste aparelho' : 'Não consegui salvar: o armazenamento do navegador está cheio ou bloqueado');
+    var foi=ok && paraCRM();
+    toast(!ok ? 'Não consegui salvar: o armazenamento do navegador está cheio ou bloqueado' : foi ? 'Cotação salva e guardada no negócio' : 'Cotação salva neste aparelho');
   }
   function podeTrocar(q){ var tem=resumo().n>1 || (state.cliente.nome||'').trim(), ja=salvas().some(function(x){ return x.id===state.cotId; });
     return !tem || ja || confirm(q+' A cotação atual não foi salva e será apagada.'); }
-  function zera(){ var lp=state.lp; state=VAZIO(); normEstado(); state.lp=lp; pend={}; garante(); }
+  function zera(){ var lp=state.lp; state=VAZIO(); normEstado(); state.lp=lp; pend={}; if(COT_CID) state.cotCid=COT_CID; garante(); }
+  function abre(s){ zera(); state.cotId=s.id; state.cliente=Object.assign(state.cliente, s.dados.cliente||{}); state.cen=s.dados.cen||state.cen; Object.assign(state.ui, s.dados.ui||{}); }
+  /* Chegou do CRM com um negócio: se o rascunho já é dele, fica como está (um redesenho do CRM não apaga o que se digitou).
+     Se é outro negócio, reabre a cotação dele guardada neste aparelho ou começa uma nova com os dados dele. */
+  function chegaDoCRM(){
+    if(COT_CID){
+      if(state.cotCid===COT_CID) return;
+      var s=COT_ABRIR ? salvas().filter(function(x){ return x.id===COT_ABRIR; })[0] : null;
+      if(s && s.dados) abre(s);
+      else { zera(); var c=state.cliente; c.nome=COT_CLI.nome; if(COT_CLI.nasc){ c.nasc=COT_CLI.nasc; var a=idadeDe(COT_CLI.nasc); if(a) c.idade=a; } else if(+COT_CLI.idade) c.idade=+COT_CLI.idade; c.sexo=COT_CLI.sexo; }
+      state.cotCid=COT_CID;
+    } else if(COT_EMB && state.cotCid){ zera(); delete state.cotCid; }
+    try{ history.replaceState(null, '', location.pathname + COT_QS); }catch(_){}
+  }
   app.addEventListener('input', function(e){
     var t=e.target, k=t.getAttribute('data-cot'), rid=t.getAttribute('data-rid');
     if(k==='cap'){
@@ -10239,13 +10275,13 @@ async function rvAbrirHist(ent, apresentar){
     else if(a==='pres'){ apresenta(); }
     else if(a==='fechapres'){ $('gqPres').hidden=true; }
     else if(a==='imprime'){ window.print(); }
-    else if(a==='nova'){ if(podeTrocar('Começar uma cotação nova?')){ zera(); aba='sim'; save(); desenha(); scrollTo(0,0); } }
+    else if(a==='nova'){ if(podeTrocar('Começar uma cotação nova?')){ var cliA=COT_CID ? {nome:state.cliente.nome, nasc:state.cliente.nasc, idade:state.cliente.idade, sexo:state.cliente.sexo} : null; zera(); if(cliA) Object.assign(state.cliente, cliA); aba='sim'; save(); desenha(); scrollTo(0,0); } }
     else if(a==='abrir'){ var s=salvas().filter(function(x){ return x.id===v; })[0];
-      if(s && s.dados && (s.id===state.cotId || podeTrocar('Abrir esta cotação?'))){ zera(); state.cotId=s.id; state.cliente=Object.assign(state.cliente, s.dados.cliente||{}); state.cen=s.dados.cen||state.cen; Object.assign(state.ui, s.dados.ui||{}); aba='sim'; save(); desenha(); scrollTo(0,0); } }
+      if(s && s.dados && (s.id===state.cotId || podeTrocar('Abrir esta cotação?'))){ abre(s); aba='sim'; save(); desenha(); scrollTo(0,0); } }
     else if(a==='excluir'){ if(confirm('Excluir esta cotação salva? Não dá para desfazer.')){ gravaSalvas(salvas().filter(function(x){ return x.id!==v; })); desenha(); } }
   });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('gqPres') && !$('gqPres').hidden) $('gqPres').hidden=true; });
-  try{ garante(); save(); desenha(); }catch(e){ console.warn('[cotações]', e); app.innerHTML='<p style="padding:24px">Não consegui abrir a tela de Cotações. Recarregue a página.</p>'; }
+  try{ chegaDoCRM(); garante(); save(); desenha(); }catch(e){ console.warn('[cotações]', e); app.innerHTML='<p style="padding:24px">Não consegui abrir a tela de Cotações. Recarregue a página.</p>'; }
 })();
 </script>
 </body>
