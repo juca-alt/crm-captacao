@@ -2,6 +2,15 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
+## 🟡 01/12/2026 (noite) — "+ Simulação" vira **cotação simples** (formato Global) · v8.102 · branch `feat/cotacao-simples` · **NÃO publicado, aguardando OK dele**
+
+- **A v8.101 (bloco abaixo) JÁ ESTÁ NO AR:** PR 356, merge `a2f754e`, publicado com OK dele ("Pode publicar"). Servido conferido pelo conteúdo: `vendas.html` `827259f0720f`, `revisao-protecao.html` `7d584320d5e8`, `cotacoes.html` `a8c6c470ad92`. (O título do bloco abaixo ainda diz "não publicado" — este registro corrige.)
+- **Pedido dele, olhando o cartão "Nova simulação" (prêmio à mão) ao lado do Global:** "melhora visual desse card e funcionalidade dele, coloca aqui como cotação, formato cotação simples… cria novo plano só com as informações obrigatórias, depois pode salvar — mesma dinâmica que o LP Business".
+- **`COTACAO-SIMPLES-V1` (`vendas.html`):** simulação NOVA (`planoAbrir(cid,null)`: botão da aba "No funil", "+ Simulação" e "Criar a primeira" da ficha) abre `cotModal` — a cotação por cima da tela (z94), no modo simples. O formulário antigo virou `planoAbrirMao`: segue para editar/excluir e em "Digitar à mão" (produto fora da calculadora). Simulação vinda de cotação ganha "Abrir na cotação" no editar.
+- **Modo simples (`revisao-protecao.html?…&simples=1`):** só Segurado, planos, planilha e total; somem título, abas e os três caminhos. Nascimento/Idade/Sexo marcados como obrigatórios; sem idade a planilha fica travada com o aviso "Informe a Idade (ou a Data de Nascimento) e o Sexo…" (vale para todos os modos da planilha).
+- **Conferido na prévia local (fixture):** 1280 e 375, sem estouro, botões do cabeçalho 44px no celular; sem idade → travada; idade 32 → R$ 231,15; Salvar criou 1 simulação no negócio; Fechar redesenha a lista; "Digitar à mão" abre o formulário antigo.
+- **Não entrou / não verificado:** "Sem exames até R$ …" do Global (não temos a regra); Documentos e Enviar p/ LPI; sexo nasce em M (no Global nasce vazio); botão voltar do Android não fecha a cotação; base real/logado/aparelho real.
+
 ## 🟡 01/12/2026 (tarde) — A planilha de Cotações entra no **Planos & Simulações** do CRM · v8.101 · branch `feat/cotacoes-modulo` · **NÃO publicado, aguardando OK dele**
 
 - **Palavra dele (depois de ver o módulo que já existia):** "já temos um módulo, melhor caminho é ajustar esse conforme referência Global CRM". Então a tela de Cotações deixa de ser entrada solta e vira a primeira aba do módulo `planos` (que já é `def:true`, logo vale para quem já tem o módulo — melhoria de tela já usada).
