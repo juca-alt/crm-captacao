@@ -2,6 +2,15 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
+## 🟢 01/12/2026 — Cotações vira módulo À PARTE (`cotacoes.html`), no formato do Global · branch `feat/cotacoes-modulo` · publicado com OK dele ("Pode publicar")
+
+- **Correção dele:** a aba "Cotações" dentro da Revisão (bloco de 30/11, abaixo) estava ERRADA. Palavra dele: módulo novo, só novo, sem revisão de apólice, estilo do app Global. **A aba saiu da Revisão** (botão, painel e a chave `rev_cotacoes`/`?cotacoes=1` não existem mais).
+- **`COTACAO-V2`:** `cotacoes.html` é uma página mínima que redireciona para `revisao-protecao.html?modo=cotacoes`. Nesse modo o arquivo da Revisão só empresta o motor de preço (`calcC`, produtos, classes) e esconde tudo dela; aparece só `#cotApp`. **Sem conta nova e sem cópia do motor.**
+- **Tela:** barra azul lateral, "+ Nova cotação", abas Simulação / Salvas, os três caminhos (Novos Clientes ativo; Clientes da Base abre a Revisão; Comparativo com Concorrência desligado), Segurado (IMC e classe sugerida), planos A/B, planilha com a básica + 20 opcionais em linha (prazo, classe, código, CS × 1.000, prêmio mensal/anual, IOF, total, motivo), total fixo embaixo, Salvar e Apresentar (tela limpa com imprimir/PDF).
+- **Dados separados:** rascunho em `cotacoes-lp-v1` e lista em `cotacoes-lp-salvas` (localStorage, só no aparelho). Não toca a revisão de nenhum cliente nem o banco. Sem demo.
+- **Conferido:** 1280 e 390, sem estouro, console limpo, alvos ≥44px no celular; salvar → reabrir → apresentar com o mesmo total; Revisão normal com as 7 abas; portão verde.
+- **Não entrou / não verificado:** entrada no menu do CRM (hoje só pelo endereço; quando entrar é `MODS` com `def:false`); "vai pedir exames", Registrar N/C2, Documentos, Enviar p/ LPI, Comparativo; salvas no Supabase; PDF impresso, aparelho real e caso real; a básica nasce no capital mínimo do produto (no Global nasce em 100 mil); Global visto só por prints.
+
 ## 🟢 30/11/2026 — Revisão de Proteção: visual V2 + módulo novo Cotações · branch `feat/revisao-visual-v2` · publicado com OK dele ("pode botar no ar e eu valido")
 
 - **Pedido dele:** avaliar a Revisão e ver duas versões de visual; escolheu a 2 ("meu visual + Global"), sem perder nenhuma função. Depois: pegar a calculadora já validada e criar um módulo à parte no formato da tela "Cotações" do Global.
