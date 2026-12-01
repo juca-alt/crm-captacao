@@ -2,7 +2,9 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
-## 🟡 01/12/2026 (tarde) — A planilha de Cotações entra no **Planos & Simulações** do CRM · v8.101 · branch `feat/cotacoes-modulo` · **NÃO publicado, aguardando OK dele**
+## 🟢 01/12/2026 (tarde) — A planilha de Cotações entra no **Planos & Simulações** do CRM · **v8.101 NO AR** · PR 356 (merge `a2f754e`) · publicado com OK dele ("Pode publicar")
+
+- **Servido conferido pelo conteúdo:** `vendas.html` v8.101 `827259f0720f`, `revisao-protecao.html` `7d584320d5e8`, `cotacoes.html` `a8c6c470ad92` — iguais ao local. Guard do CI passou.
 
 - **Palavra dele (depois de ver o módulo que já existia):** "já temos um módulo, melhor caminho é ajustar esse conforme referência Global CRM". Então a tela de Cotações deixa de ser entrada solta e vira a primeira aba do módulo `planos` (que já é `def:true`, logo vale para quem já tem o módulo — melhoria de tela já usada).
 - **`COTACAO-NO-CRM-V1` (`vendas.html`):** `viewPlanos` ganha duas abas. **Cotação** = seletor "Cotação para [negócio]" + a planilha por iframe (`revisao-protecao.html?modo=cotacoes&emb=1&cid=…`), com "⛶ Tela cheia". **No funil (N)** = a tela de antes, inteira (variantes, status, menor prêmio), mais "Abrir na planilha" por negócio; o formulário antigo virou "+ Lançar à mão".
