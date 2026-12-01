@@ -2,6 +2,11 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
+## 🟢 01/12/2026 (liberação) — Cotação nova **LIBERADA pro Daniel** · v8.104 · branch `feat/cotacao-libera` · OK dele no chat ("validei, pode liberar pro Daniel")
+
+- Saiu a chave `cotacao` de `NOVO_SO_MEU`. A cotação vive dentro do módulo `planos`: enxerga quem tem Planos & Simulações ligado em `lp_perfis` (hoje ele e o Daniel; Victor e Rebeca seguem com o módulo desligado — ligar pra eles é decisão dele no Painel Master · Acessos).
+- **A validação foi dele, usando o app.** Os selos do catálogo NÃO mudaram (4 validados, 22 planilha, 4 divergentes, 2 aproximados, 2 app): não recebi cotações do LP Business para conferir tabela a tabela. O selo por linha continua avisando o que não foi conferido.
+
 ## 🟢 01/12/2026 (fim) — Cotação nova **TRAVADA só na base dele** + selo de validação na planilha · v8.103 · branch `feat/cotacao-trava` · publicado com OK dele ("Sim, trava")
 
 - **Por quê:** ele pediu para conferir se tabelas e valores estavam validados antes de liberar pro Daniel ("deixa eu usar no app e aí só confirmo e você libera"). Conferi no banco (`lp_perfis`): o Daniel JÁ tinha `planos:true`, então via a cotação desde a v8.101. Victor e Rebeca têm `planos:false`. **Erro meu:** publiquei como "melhoria de módulo já usado" sem olhar quem tinha o módulo nem o selo das tabelas. **Lição: preço calculado novo é "regra que muda número" — nasce em `NOVO_SO_MEU`, e antes de publicar olhar `lp_perfis`.**
