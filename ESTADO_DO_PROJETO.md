@@ -2,6 +2,17 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
+## 🟡 07/12/2026 — Lista de Atraso refeita no formato do Global · v8.106 · branch `feat/atraso-global` · **NÃO publicado, aguardando OK dele**
+
+- **Pedido dele (2 prints: a nossa ficha de atraso × a Lista de Atraso do Global):** "refazer módulo Lista de Atraso com inspiração no Global, como fizemos na Cotação".
+- **`ATRASO-GLOBAL-V1` (`modulos/atraso-global.js`, arquivo novo):** só a TELA muda. Números, filtros (`FAT`), lista (`atFiltrados`, a mesma do Exportar) e ficha (`atAbrir`) são os de antes; nada grava diferente, nenhuma tabela nova. A `viewLpAtrasos` entrega a tela pra `viewAtrasoGlobal` atrás de `novoOn('atraso-global')`; a tela antiga fica inteira pra quem não tem a chave.
+- **Desenho:** título + selo "Importado há N dias · reimporte" (vermelho depois de 3 dias) · LP, ↻ Atualizar e ⋯ (Exportar, Adicionar, Simular postecipação, Histórico de importações) · 4 cartões-número que filtram (Em atraso, Em persistência, Críticas ≥ 50, Sem tratativa) · "Mais números" dobrável e fechado (valor em risco, mudos, sumiram, por LP, script de cobrança), com o resumo no cabeçalho · abas Em atraso / Resolvidos · busca, Situação, Dias, 👥 Agrupar (por pagador) e "Mais filtros" dobrável · tabela Nome (avatar, "+N apólices", persistência, adotada) · Prêmio · Dias (pílula) · Venc. · Comentário · Telefone (WhatsApp) · Retorno · Status, com cabeçalho que ordena. No celular a tabela vira cartões, WhatsApp e Abrir com 44px.
+- **Só na base dele:** chave `atraso-global` em `NOVO_SO_MEU`. É tela que o Victor e o Daniel usam todo dia; escolhi travar para ele validar antes (decisão minha, ele pode mandar liberar direto).
+- **A v8.105 está reservada** para a branch `fix/funil-cfg-fonte-unica` (Funil & Etapas), que segue sem publicar. Esta branch saiu da main (v8.104) e pulou para v8.106; quem entrar depois resolve o `<title>`.
+- **Verificado:** portão aberto (375/1024/1280 × cheia/vazia, 55 telas, 0 problema, 0 aviso de toque na tela); 4 autotestes novos; prévia local com dados inventados em 1280 e 390: sem estouro, cartões filtram (8 → 5 críticas → 4 sem tratativa), Agrupar, ordenar por prêmio nos dois sentidos, "+N apólices" filtra o pagador, aba Resolvidos, clique abre a ficha de sempre.
+- **Não entrou / não verificado:** "Boleto a vencer", "Selecionar" (ação em lote), "Puxar boletos por e-mail", "Compra de carteira" e "Se cancelar: x% → y%" do Global (não temos esses dados); a FICHA do caso (o modal) não foi redesenhada; base real, logado e aparelho real não testados; Global visto só pelo print.
+- **Pendente, decisão dele:** publicar; liberar pro Victor/Daniel; se a ficha do caso também entra no formato novo.
+
 ## 🟢 01/12/2026 (liberação) — Cotação nova **LIBERADA pro Daniel** · v8.104 · branch `feat/cotacao-libera` · OK dele no chat ("validei, pode liberar pro Daniel")
 
 - Saiu a chave `cotacao` de `NOVO_SO_MEU`. A cotação vive dentro do módulo `planos`: enxerga quem tem Planos & Simulações ligado em `lp_perfis` (hoje ele e o Daniel; Victor e Rebeca seguem com o módulo desligado — ligar pra eles é decisão dele no Painel Master · Acessos).
