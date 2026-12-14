@@ -2,6 +2,16 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
+## 🟡 14/12/2026 — Filtro por tags · negócio em JOINT (50%) · portal do parceiro (demo) · v8.107 · branch `feat/joint-filtros` · **NÃO publicado, aguardando OK dele**
+
+- **Pedido dele (print dos Filtros do funil novo):** filtro "mais em linha" e filtrando pelas tags que ele criou; marcar o negócio como joint (digita o PA total, o sistema conta 50% no card e nos somatórios); link de acesso pro Rodrigo acompanhar os joints ("monta uma versão pra ele visualizar, me mostra que eu vou validando").
+- **`TAGS-FILTRO-V1` (`modulos/funil-unico.js`):** grupo "Tags" nos Filtros — cada tag usada vira chip com contagem; duas marcadas = quem tem as duas; vira "Tag: … ✕" na barra. No desktop cada grupo fica numa linha (rótulo à esquerda, chips à direita). Liberado pra todos (melhoria de tela já usada). Filtro salvo ainda não guarda tag.
+- **`JOINT-V1`:** `c.joint`, `c.joint_pct` (padrão 50), `c.joint_com`. Marca no menu de quem toca ("🤝 Negócio em joint · conta 50%"). O prêmio digitado segue sendo o TOTAL; `jointFator` entra em `paDe` e `somaPM` (card, coluna, ponderado). Selo "🤝 Joint 50%" e filtro "Em joint". **Muda número → `NOVO_SO_MEU` (`joint`), só na base dele.** Sem tela pra trocar o % (o campo é respeitado se existir).
+- **Portal do parceiro (`joint.html`):** só leitura, link mágico, no molde do portal do embaixador. Mostra nome, etapa, prêmio, PA do plano, a parte dele e o próximo passo. **Hoje só o modo demonstração funciona** (`joint.html?demo=1`, nomes inventados). O acesso real depende de `supabase/migrations/joint_v1_portal.sql` — **RASCUNHO, NÃO RODADO**: conferir os nomes de etapa de "fechado/encerrado", o e-mail do parceiro em `parceiros` (tipo `lp`) e criar a conta dele no painel.
+- **Autotestes consertados (não eram das mudanças):** `solic: tempo em aberto` e `GC-25` falhavam também na main publicada — o primeiro montava a data com `toISOString()` (volta um dia em fuso à frente do UTC; o Mac dele estava em GMT+1), o segundo usava 10/12/2026 fixo, que venceu. Só os testes mudaram.
+- **Verificado:** portão aberto (55 telas, 0 problema); prévia local com nomes inventados: coluna P/C de PA 24.600 → 18.600 ao marcar joint num plano de R$ 1.000/mês, card "PA R$ 6.000 · sua parte 50%"; tag VIP → 2 cards, VIP + médico → 1; filtros e portal em 1280 e 390 sem estouro. **Não verificado:** base real, logado, o SQL do portal.
+- **Pendente, decisão dele:** publicar a v8.107; validar a tela do parceiro; o que o parceiro pode ver (nome completo do cliente? prêmio?); se o % do joint precisa ser editável; depois disso, rodar o SQL e criar o botão "copiar link de acesso".
+
 ## 🟢 07/12/2026 — Lista de Atraso refeita no formato do Global · **v8.106 NO AR** (14/12) · PR 361 (merge `559c56d`) · publicado com OK dele ("Pode publicar")
 
 - **Servido conferido pelo conteúdo em 14/12:** `vendas.html` `9a322c467dd7` (v8.106) e `modulos/atraso-global.js` respondendo 200. Segue só na base dele (`atraso-global` em `NOVO_SO_MEU`).
