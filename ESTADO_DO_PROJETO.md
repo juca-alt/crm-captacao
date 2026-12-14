@@ -2,7 +2,9 @@
 
 > ⚠️ **Nota de reconciliação (19/07/2026):** a cópia versionada deste arquivo estava **ausente do repo** (o CLAUDE.md referencia ela, mas não existia commit). Este arquivo recomeça aqui com o snapshot da sessão de hoje. **Cowork:** na próxima passada, reconciliar com a versão oficial do Drive (pasta "CAPTACAO LIFE PLANNER") — o histórico anterior vive lá.
 
-## 🟡 07/12/2026 — Lista de Atraso refeita no formato do Global · v8.106 · branch `feat/atraso-global` · **NÃO publicado, aguardando OK dele**
+## 🟢 07/12/2026 — Lista de Atraso refeita no formato do Global · **v8.106 NO AR** (14/12) · PR 361 (merge `559c56d`) · publicado com OK dele ("Pode publicar")
+
+- **Servido conferido pelo conteúdo em 14/12:** `vendas.html` `9a322c467dd7` (v8.106) e `modulos/atraso-global.js` respondendo 200. Segue só na base dele (`atraso-global` em `NOVO_SO_MEU`).
 
 - **Pedido dele (2 prints: a nossa ficha de atraso × a Lista de Atraso do Global):** "refazer módulo Lista de Atraso com inspiração no Global, como fizemos na Cotação".
 - **`ATRASO-GLOBAL-V1` (`modulos/atraso-global.js`, arquivo novo):** só a TELA muda. Números, filtros (`FAT`), lista (`atFiltrados`, a mesma do Exportar) e ficha (`atAbrir`) são os de antes; nada grava diferente, nenhuma tabela nova. A `viewLpAtrasos` entrega a tela pra `viewAtrasoGlobal` atrás de `novoOn('atraso-global')`; a tela antiga fica inteira pra quem não tem a chave.
