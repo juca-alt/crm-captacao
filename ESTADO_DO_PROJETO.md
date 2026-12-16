@@ -10,7 +10,7 @@
 - **Atenção daqui pra frente:** tabela nova sem política fica invisível pro app até ganhar uma — toda migration que cria tabela precisa trazer a política junto (já era o padrão).
 - **Resto da varredura, em ordem:** 77 tabelas com RLS e sem política "libera tudo"; 4 views sem acesso anônimo; 2 buckets privados. Em aberto (baixo): os backups antigos acumulam (20 tabelas `*bkp*`) — decidir com ele quais apagar.
 
-## 🟡 14/12/2026 — Filtro por tags · negócio em JOINT (50%) · portal do parceiro (demo) · v8.107 · branch `feat/joint-filtros` · **NÃO publicado, aguardando OK dele**
+## 🟢 14/12/2026 — Filtro por tags · negócio em JOINT (50%) · portal do parceiro (demo) · **v8.107 NO AR (16/12)** · PR 362 (merge dd51488) · Pages conferido pelo conteúdo servido
 
 - **Pedido dele (print dos Filtros do funil novo):** filtro "mais em linha" e filtrando pelas tags que ele criou; marcar o negócio como joint (digita o PA total, o sistema conta 50% no card e nos somatórios); link de acesso pro Rodrigo acompanhar os joints ("monta uma versão pra ele visualizar, me mostra que eu vou validando").
 - **`TAGS-FILTRO-V1` (`modulos/funil-unico.js`):** grupo "Tags" nos Filtros — cada tag usada vira chip com contagem; duas marcadas = quem tem as duas; vira "Tag: … ✕" na barra. No desktop cada grupo fica numa linha (rótulo à esquerda, chips à direita). Liberado pra todos (melhoria de tela já usada). Filtro salvo ainda não guarda tag.
@@ -18,7 +18,7 @@
 - **Portal do parceiro (`joint.html`):** só leitura, link mágico, no molde do portal do embaixador. Mostra nome, etapa, prêmio, PA do plano, a parte dele e o próximo passo. **Hoje só o modo demonstração funciona** (`joint.html?demo=1`, nomes inventados). O acesso real depende de `supabase/migrations/joint_v1_portal.sql` — **RASCUNHO, NÃO RODADO**: conferir os nomes de etapa de "fechado/encerrado", o e-mail do parceiro em `parceiros` (tipo `lp`) e criar a conta dele no painel.
 - **Autotestes consertados (não eram das mudanças):** `solic: tempo em aberto` e `GC-25` falhavam também na main publicada — o primeiro montava a data com `toISOString()` (volta um dia em fuso à frente do UTC; o Mac dele estava em GMT+1), o segundo usava 10/12/2026 fixo, que venceu. Só os testes mudaram.
 - **Verificado:** portão aberto (55 telas, 0 problema); prévia local com nomes inventados: coluna P/C de PA 24.600 → 18.600 ao marcar joint num plano de R$ 1.000/mês, card "PA R$ 6.000 · sua parte 50%"; tag VIP → 2 cards, VIP + médico → 1; filtros e portal em 1280 e 390 sem estouro. **Não verificado:** base real, logado, o SQL do portal.
-- **Pendente, decisão dele:** publicar a v8.107; validar a tela do parceiro; o que o parceiro pode ver (nome completo do cliente? prêmio?); se o % do joint precisa ser editável; depois disso, rodar o SQL e criar o botão "copiar link de acesso".
+- **Pendente, decisão dele:** validar a tela do parceiro (`joint.html?demo=1` já responde no Pages); o que o parceiro pode ver (nome completo do cliente? prêmio?); se o % do joint precisa ser editável; depois disso, rodar o SQL e criar o botão "copiar link de acesso".
 
 ## 🟢 07/12/2026 — Lista de Atraso refeita no formato do Global · **v8.106 NO AR** (14/12) · PR 361 (merge `559c56d`) · publicado com OK dele ("Pode publicar")
 
