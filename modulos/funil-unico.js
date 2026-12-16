@@ -19,10 +19,10 @@ const CLIENTE_COL={vi:'emitida',mfo:'m_ativo'};
 const ORIGEM={recomendacao:'Recomendação',lead:'Lead',estoque:'Estoque',parceiro:'Parceiro',carteira:'Carteira',importacao:'Importação'};
 const LINHA={prud:'Vida Individual',vg:'VG',prud_demais:'Prud. Demais',mo:'Multi Office'};
 const RAPIDOS=['semprox','ta','quente','nunca'];
-const GRUPOS=[['Quem toca',['toca_eu','toca_outro','toca_sem']],['Ação',['semprox','nunca','ta','delay','esfriando']],['Perfil',['quente','alta','niver','cliente','revisar']],['Origem',['o_rec','o_lead','o_parc','o_cart']],['Mercado',['mx','my','mz','msem']]];
+const GRUPOS=[['Quem toca',['toca_eu','toca_outro','toca_sem','joint']],['Ação',['semprox','nunca','ta','delay','esfriando']],['Perfil',['quente','alta','niver','cliente','revisar']],['Origem',['o_rec','o_lead','o_parc','o_cart']],['Mercado',['mx','my','mz','msem']]];
 const SO_VI=['quente','ta'];   /* ANCE e TA não existem no MFO */
 const MOTIVOS_SUGESTAO=['Sem interesse','Já é cliente de outro LP','Sem renda / momento financeiro','Não atende mais','Saúde (não passa na análise)'];
-const FU={fid:'vi',modo:'kanban',ordem:'livre',q:'',f:{},origem:'',dono:'',toca:'',linha:'',enc:{},tab:{},cong:false,motivo:null,et:{},ts:null,sel:{},dup:false,unir:null};
+const FU={fid:'vi',modo:'kanban',ordem:'livre',q:'',f:{},tags:{},origem:'',dono:'',toca:'',linha:'',enc:{},tab:{},cong:false,motivo:null,et:{},ts:null,sel:{},dup:false,unir:null};
 let _qT=null;
 W.FU_STATE=FU;
 
@@ -139,7 +139,7 @@ function fuInfo(c,fid){ const d=fuDestino(c), enc=ehEnc(fid,d.etapa_id), cli=CLI
 
 /* ── filtros (faceta: o número diz quantos sobram somando com os ligados) ── */
 const FILTROS={   /* chave: [rótulo, teste, tom do chip, ícone] */
-  toca_eu:['Comigo',c=>tocaLista(c).includes(eqEu()),'azul','👤'], toca_outro:['Com outra pessoa',c=>{ const l=tocaLista(c); return !!l.length&&!l.includes(eqEu()); },'roxo','👥'], toca_sem:['Ninguém marcado',c=>!tocaLista(c).length&&c.funil!=='bn'&&c.funil!=='fx','cinza','○'],
+  toca_eu:['Comigo',c=>tocaLista(c).includes(eqEu()),'azul','👤'], toca_outro:['Com outra pessoa',c=>{ const l=tocaLista(c); return !!l.length&&!l.includes(eqEu()); },'roxo','👥'], toca_sem:['Ninguém marcado',c=>!tocaLista(c).length&&c.funil!=='bn'&&c.funil!=='fx','cinza','○'], joint:['Em joint',c=>jointOn(c),'roxo','🤝'],
   semprox:['Sem próximo passo',(c,i)=>i.semProx,'lj','⚠'], nunca:['Nunca conversei',(c,i)=>!i.ult,'verde','✆'], ta:['Fazer TA',(c,i)=>i.ta,'azul','☏'], delay:['Delay',(c,i)=>i.delay,'verm','⏳'], esfriando:['Esfriando (30d+)',(c,i)=>i.esfriando,'azul','❄'],
   quente:['Quentes',(c,i)=>i.quente,'amar','☆'], alta:['Alta Renda',(c,i)=>i.alta,'cinza','✦'], niver:['Aniversariantes do mês',(c,i)=>i.niver,'rosa','🎂'], cliente:['Já é cliente',c=>fuEhCliente(c),'verde','🛡'], revisar:['Pra revisar (mapa)',(c,i)=>i.d.revisao,'amar','?'],
   mx:['Mercado X',c=>c.mercado==='X','verde',''], my:['Mercado Y',c=>c.mercado==='Y','amar',''], mz:['Mercado Z',c=>c.mercado==='Z','cinza',''], msem:['Sem mercado',c=>!c.mercado,'cinza',''],
@@ -148,6 +148,7 @@ function fuBate(c,q){ if(!q) return true; try{ if(funBuscaBate(c,q)) return true
   const n=normKey(q); return [lbl(fuDestino(c).etapa_id),c.cidade,c.renda,c.renda_estimada,c.tags,c.mercado?'mercado '+c.mercado:'',ORIGEM[c.origem_tipo]].some(x=>x!=null&&normKey(String(x)).includes(n)); }
 function fuPassa(c,i,ignora){ if(!fuBate(c,FU.q)) return false;
   for(const k of Object.keys(FU.f)){ if(!FU.f[k]||k===ignora||!FILTROS[k]) continue; if(!FILTROS[k][1](c,i)) return false; }
+  { const tk=Object.keys(FU.tags||{}).filter(k=>'#'+k!==ignora); if(tk.length){ const tem=new Set(tagsDe(c).map(normKey)); if(!tk.every(k=>tem.has(k))) return false; } }   /* TAGS-FILTRO-V1 */
   if(FU.origem&&c.origem_tipo!==FU.origem) return false;
   if(FU.dono&&(c._dono||'')!==FU.dono) return false;
   if(FU.toca&&(FU.toca==='@sem'?!!tocaLista(c).length:!tocaLista(c).includes(FU.toca))) return false;
@@ -156,7 +157,7 @@ function fuPassa(c,i,ignora){ if(!fuBate(c,FU.q)) return false;
   if(FU.cong&&!i.cong) return false;
   return true; }
 function fuLista(fid){ return fuPopulacao(fid).map(c=>({c,i:fuInfo(c,fid)})); }
-const ativos=()=>Object.keys(FU.f).filter(k=>FU.f[k]&&FILTROS[k]).map(k=>[k,FILTROS[k][0]]).concat(FU.origem?[['@origem','Origem: '+(ORIGEM[FU.origem]||FU.origem)]]:[]).concat(FU.dono?[['@dono','Dono: '+donoNome(FU.dono)]]:[]).concat(FU.toca?[['@toca','Quem toca: '+(FU.toca==='@sem'?'ninguém':eqNome(FU.toca))]]:[]).concat(FU.linha?[['@linha','Linha: '+LINHA[FU.linha]]]:[]);
+const ativos=()=>Object.keys(FU.f).filter(k=>FU.f[k]&&FILTROS[k]).map(k=>[k,FILTROS[k][0]]).concat(Object.keys(FU.tags||{}).map(k=>['#'+k,'Tag: '+FU.tags[k]])).concat(FU.origem?[['@origem','Origem: '+(ORIGEM[FU.origem]||FU.origem)]]:[]).concat(FU.dono?[['@dono','Dono: '+donoNome(FU.dono)]]:[]).concat(FU.toca?[['@toca','Quem toca: '+(FU.toca==='@sem'?'ninguém':eqNome(FU.toca))]]:[]).concat(FU.linha?[['@linha','Linha: '+LINHA[FU.linha]]]:[]);
 const donoNome=e=>{ const s=String(e||''); return s? (s.split('@')[0].replace(/^./,x=>x.toUpperCase())) : '—'; };
 
 /* ── colunas por usuário (ordem + ocultas) — sobe junto com as prefs do menu (lp_user_prefs) ── */
@@ -261,6 +262,7 @@ function fuCss(){ if(document.getElementById('fu-css')) return; const s=document
 .fu-md h2{margin:0;font-size:18px}.fu-md .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .fu-grp{display:flex;flex-direction:column;gap:8px}.fu-grp h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
 .fu-grid{display:flex;flex-wrap:wrap;gap:6px}
+@media(min-width:761px){.fu-grp.lin{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start;padding-bottom:8px;border-bottom:1px solid var(--linha)}.fu-grp.lin h3{padding-top:9px}}
 .fu-sel{border:1px solid var(--linha);border-radius:999px;background:#fff;padding:4px 10px;min-height:32px;font-size:12.5px;color:#334155}
 .fu-md select,.fu-md input[type=text]{border:1px solid var(--linha);border-radius:8px;padding:8px 10px;min-height:40px;font-size:14px;width:100%}
 .fu-colrow{display:flex;gap:8px;align-items:center;border:1px solid var(--linha);border-radius:8px;padding:6px 8px}
@@ -581,7 +583,7 @@ function cardHtml(x,fid){ const c=x.c,i=x.i, j=esc(jsq(c.id)), bn=c.funil==='bn'
   const bds=[fuEhCliente(c)&&!cli?'<span class="fu-bd v">Cliente</span>':'', c.mercado?`<span class="fu-bd t-${({X:'verde',Y:'amar',Z:'cinza'})[c.mercado]||'cinza'}">Mercado ${esc(c.mercado)}</span>`:'',
     fid==='mfo'&&c.linha?`<span class="fu-bd r">${esc(LINHA[c.linha]||c.linha)}</span>`:'', c.origem_tipo&&c.origem_tipo!=='recomendacao'?`<span class="fu-bd">${esc(ORIGEM[c.origem_tipo]||c.origem_tipo)}</span>`:'',
     bn?'<span class="fu-bd">Estoque</span>':'', i.alta?'<span class="fu-bd a">Alta renda</span>':'', i.esfriando?'<span class="fu-bd lj">❄ esfriando</span>':'', i.quente&&!i.enc&&c.temperatura!=='quente'?'<span class="fu-bd vm">🔥 quente</span>':'',
-    i.d.revisao?'<span class="fu-bd a">revisar etapa</span>':'', i.cong?'<span class="fu-bd b">❄️ congelado</span>':''].join('');
+    jointOn(c)?`<span class="fu-bd r" title="Negócio em joint${c.joint_com?' com '+esc(eqNome(c.joint_com)):''}: o PA conta só a sua parte">🤝 Joint ${(typeof jointPct==='function'?jointPct(c):50)}%</span>`:'', i.d.revisao?'<span class="fu-bd a">revisar etapa</span>':'', i.cong?'<span class="fu-bd b">❄️ congelado</span>':''].join('');
   const renda=c.renda||c.renda_estimada, rv=renda?Math.round((+String(renda).replace(/\D/g,'')||0)/1000):0, pa=(typeof paDe==='function')?paDe(c):0;
   const oq=leg?tx(()=>negTitulo(c)):'', sub=[c.profissao&&c.profissao!=='—'?esc(c.profissao):'', c.idade?esc(c.idade)+'a':''].filter(Boolean).join(' · '), tel=fuTel(c);
   /* valor: o mesmo do card antigo (prêmio/mês · PA, "padrão" clicável, ou "definir prêmio"); MFO usa o valor do pipe MFO */
@@ -660,12 +662,13 @@ function tocaHtml(c){ if(!c||c.funil==='fx'||c.funil==='bn') return ''; const j=
     :(()=>{ const d=(c&&c._dono)||eqEu(); return d?`<button type="button" class="fu-toca sug" style="--tc:${eqCor(d)}" onclick="event.stopPropagation();fuTocaMenu(event,'${j}')" title="Ninguém marcado ainda (a base é de ${esc(eqNome(d))}) — toque pra dizer quem toca" aria-label="Marcar quem toca">${esc(eqSigla(d))}</button>`
       :`<button type="button" class="fu-toca vazio" onclick="event.stopPropagation();fuTocaMenu(event,'${j}')" title="Ninguém marcado — toque pra dizer quem toca este negócio" aria-label="Marcar quem toca">＋</button>`; })(); }
 function fuTocaMenu(ev,id){ const c=fuAcha(id); if(!c) return; const j=esc(jsq(id)), at=tocaLista(c), t=eqTime(c);
-  fuMenu(ev,`<div class="mh">Quem toca ${esc(pn(c))}<small style="display:block;font-weight:400;color:var(--muted)">toque pra marcar ou desmarcar — pode ser mais de um</small></div>${t.length?t.map(e=>`<button type="button" onclick="fuToca('${j}','${esc(jsq(e))}')"><span class="fu-toca mini" style="background:${eqCor(e)}">${esc(eqSigla(e))}</span>${esc(eqNome(e))}${at.includes(e)?' ✓':''}</button>`).join(''):'<div style="padding:6px 10px;font-size:12px;color:var(--muted)">Entre com a sua conta pra marcar.</div>'}<button type="button" onclick="fuFecharMenu();fuTocaOutro('${j}')">＋ Parceiro de fora (joint)…</button>${at.length?`<button type="button" onclick="fuToca('${j}','')">✕ Ninguém</button>`:''}`); }
+  fuMenu(ev,`<div class="mh">Quem toca ${esc(pn(c))}<small style="display:block;font-weight:400;color:var(--muted)">toque pra marcar ou desmarcar — pode ser mais de um</small></div>${t.length?t.map(e=>`<button type="button" onclick="fuToca('${j}','${esc(jsq(e))}')"><span class="fu-toca mini" style="background:${eqCor(e)}">${esc(eqSigla(e))}</span>${esc(eqNome(e))}${at.includes(e)?' ✓':''}</button>`).join(''):'<div style="padding:6px 10px;font-size:12px;color:var(--muted)">Entre com a sua conta pra marcar.</div>'}<button type="button" onclick="fuFecharMenu();fuTocaOutro('${j}')">＋ Parceiro de fora (joint)…</button>${jointLigado()?`<button type="button" onclick="fuJoint('${j}')" title="O PA do plano conta só a sua parte (50%) no card e nos somatórios">🤝 Negócio em joint · conta 50%${c.joint?' ✓':''}</button>`:''}${at.length?`<button type="button" onclick="fuToca('${j}','')">✕ Ninguém</button>`:''}`); }
 /* fuToca(id,e): e vazio = ninguém; e já marcado = desmarca; e novo = soma à lista (não tira os outros) */
 function fuToca(id,e){ fuFecharMenu(); const c=fuAcha(id); if(!c||c.funil==='bn'||c.funil==='fx') return; e=String(e||'').toLowerCase();
   const antes=tocaLista(c), depois=!e?[]:(antes.includes(e)?antes.filter(x=>x!==e):antes.concat([e]));
   if(depois.join()===antes.join()) return;
   if(depois.length){ c.tocas=depois; c.toca=depois[0]; } else { delete c.tocas; delete c.toca; } c.toca_em=new Date().toISOString();
+  if(c.joint&&(!c.joint_com||!depois.includes(c.joint_com))){ const com=depois.find(x=>x!==eqEu()); if(com) c.joint_com=com; else delete c.joint_com; }   /* JOINT-V1 */
   const nomes=depois.map(eqNome).join(' + ');
   try{ interacoesDe(c).push({id:uid(),k:'toca',l:depois.length?`Quem toca: ${nomes}`:'Quem toca: ninguém',toca_de:antes.join(','),toca_para:depois.join(','),dia:hojeISO(),ts:new Date().toISOString(),por:quemFez()}); }catch(_){}
   salvar(); fuRepinta(); toast(depois.length?`${pn(c)}: quem toca é ${nomes}`:`${pn(c)}: sem ninguém marcado`,true); }
@@ -1296,11 +1299,30 @@ function camSinc(){ try{ if(typeof camSincronizar==='function') camSincronizar()
 function filtrosHtml(){ const lista=fuLista(FU.fid), v=lista.filter(x=>fuPassa(x.c,x.i)).length, at=fAtivos().length;
   const donos=[...new Set(lista.map(x=>x.c._dono).filter(Boolean))], nCong=lista.filter(x=>x.i.cong).length;
   const sel=(id,lab,opts,val,fn)=>`<select class="fu-sel" id="${id}" aria-label="${lab}" onchange="${fn}(this.value)"><option value="">${lab}: todas</option>${opts.map(([k,t])=>`<option value="${esc(k)}" ${k===val?'selected':''}>${lab}: ${esc(t)}</option>`).join('')}</select>`;
-  return `<h2>⚙ Filtros</h2>${GRUPOS.map(([g,ks])=>`<div class="fu-grp"><h3>${g}</h3><div class="fu-grid">${ks.filter(k=>FU.fid==='vi'||!SO_VI.includes(k)).map(k=>fcHtml(lista,k)).join('')}${g==='Quem toca'?tocaChips(lista):''}</div></div>`).join('')}
-    <div class="fu-grp"><h3>Mais</h3><div class="fu-grid">${FU.fid==='mfo'?sel('fu-flin','Linha',['vg','prud_demais','mo'].map(k=>[k,LINHA[k]]),FU.linha,'fuLinha'):''}${sel('fu-forig','Origem',Object.entries(ORIGEM),FU.origem,'fuOrigem')}${donos.length>1?sel('fu-fdono','Dono',donos.map(d=>[d,donoNome(d)]),FU.dono,'fuDono'):''}${nCong||FU.cong?`<button type="button" class="fu-fc t-azul${FU.cong?' on':''}" onclick="fuCong();fuRefiltros()">❄️ Só congelados <span class="cn">${nCong}</span></button>`:''}</div></div>
+  return `<h2>⚙ Filtros</h2>${GRUPOS.map(([g,ks])=>`<div class="fu-grp lin"><h3>${g}</h3><div class="fu-grid">${ks.filter(k=>(FU.fid==='vi'||!SO_VI.includes(k))&&(k!=='joint'||jointLigado())).map(k=>fcHtml(lista,k)).join('')}${g==='Quem toca'?tocaChips(lista):''}</div></div>`).join('')}
+    ${tagsFiltroHtml(lista)}
+    <div class="fu-grp lin"><h3>Mais</h3><div class="fu-grid">${FU.fid==='mfo'?sel('fu-flin','Linha',['vg','prud_demais','mo'].map(k=>[k,LINHA[k]]),FU.linha,'fuLinha'):''}${sel('fu-forig','Origem',Object.entries(ORIGEM),FU.origem,'fuOrigem')}${donos.length>1?sel('fu-fdono','Dono',donos.map(d=>[d,donoNome(d)]),FU.dono,'fuDono'):''}${nCong||FU.cong?`<button type="button" class="fu-fc t-azul${FU.cong?' on':''}" onclick="fuCong();fuRefiltros()">❄️ Só congelados <span class="cn">${nCong}</span></button>`:''}</div></div>
     <div class="fu-grp"><h3>Filtros salvos</h3>${salvos().map((x,k)=>`<div class="fu-svrow"><span>${esc(x.n)}</span><button type="button" class="btn btn-ghost btn-mini" onclick="fuSalvoAplicar(${k})" aria-label="Aplicar ${esc(x.n)}">▶</button><button type="button" class="btn btn-ghost btn-mini" onclick="fuSalvoApagar(${k})" aria-label="Apagar ${esc(x.n)}">🗑</button></div>`).join('')||'<div class="sub" style="margin:0">Nenhum ainda.</div>'}
       <div class="fu-svnovo"><input type="text" id="fu-sv-n" maxlength="40" placeholder="${at?'Nome pro filtro atual (ex.: Quentes de Recife)':'Marque filtros acima pra salvar'}" ${at?'':'disabled'} aria-label="Nome do filtro salvo" onkeydown="if(event.key==='Enter')fuSalvoSalvar()"><button type="button" class="btn btn-ghost" ${at?'':'disabled'} onclick="fuSalvoSalvar()">💾 Salvar</button></div></div>
     <div class="acts" style="justify-content:space-between"><button type="button" class="btn btn-ghost" onclick="fuLimpar()">Limpar</button><button type="button" class="btn btn-p" onclick="fuFechar()">Ver ${v} card${v===1?'':'s'}</button></div>`; }
+/* TAGS-FILTRO-V1 (14/12/2026, pedido dele no print dos Filtros: "pegando tags que eu adicionei, podendo filtrar as tags").
+   Cada tag usada no funil vira chip com a contagem (mesma regra dos outros: o número é quantos sobram somando com os ligados);
+   marcar duas = quem tem as duas. FU.tags guarda chave normalizada → rótulo. */
+function tagsFiltroHtml(lista){ const us=tagsUsadas(); Object.keys(FU.tags||{}).forEach(k=>{ if(!us.some(x=>normKey(x.t)===k)) us.push({t:FU.tags[k],n:0}); });
+  if(!us.length) return '';
+  return `<div class="fu-grp lin"><h3>Tags</h3><div class="fu-grid">${us.map(x=>{ const k=normKey(x.t), on=!!FU.tags[k], n=lista.filter(y=>fuPassa(y.c,y.i,'#'+k)&&tagsDe(y.c).some(t=>normKey(t)===k)).length;
+    return `<button type="button" class="fu-fc t-cinza${on?' on':''}${!n&&!on?' zero':''}" onclick="fuTagF('${esc(jsq(x.t))}')" aria-pressed="${on}"># ${esc(x.t)} <span class="cn">${n}</span></button>`; }).join('')}</div></div>`; }
+function fuTagF(t){ const k=normKey(t); if(!k) return; if(FU.tags[k]) delete FU.tags[k]; else FU.tags[k]=tagLimpa(t)||t; render(); fuRefiltros(); }
+/* JOINT-V1: a marcação mora no menu de quem toca; a conta (a parte dele no PA) mora no vendas.html (jointFator) */
+const jointLigado=()=>{ try{ return typeof novoOn==='function'&&novoOn('joint'); }catch(_){ return false; } };
+const jointOn=c=>!!(c&&c.joint)&&jointLigado();
+function fuJoint(id){ fuFecharMenu(); const c=fuAcha(id); if(!c||c.funil==='bn'||c.funil==='fx') return;
+  if(c.joint){ delete c.joint; delete c.joint_pct; delete c.joint_com; }
+  else { c.joint=true; c.joint_pct=50; const com=tocaLista(c).find(e=>e!==eqEu()); if(com) c.joint_com=com; }
+  c.joint_em=new Date().toISOString();
+  try{ interacoesDe(c).push({id:uid(),k:'joint',l:c.joint?`Negócio em joint${c.joint_com?' com '+eqNome(c.joint_com):''}: conta 50% do PA`:'Deixou de ser joint: volta a contar 100% do PA',dia:hojeISO(),ts:new Date().toISOString(),por:quemFez()}); }catch(_){}
+  salvar(); fuRepinta();
+  toast(c.joint?(c.joint_com?`${pn(c)}: joint com ${eqNome(c.joint_com)} — conta 50%`:`${pn(c)}: joint (50%). Marque em "quem toca" com quem é.`):`${pn(c)}: não é mais joint`,true); }
 function fuFiltrosAbrir(){ fuModal(filtrosHtml(),true); }
 function fuRefiltros(){ const md=document.querySelector('.fu-ov.fu-sheet .fu-md'); if(md) md.innerHTML=filtrosHtml(); }
 function colsHtml(){ const fid=FU.fid, c=colsDe(fid);
@@ -1394,10 +1416,10 @@ function fuMenu(ev,html,cls){ if(ev&&ev.stopPropagation) ev.stopPropagation(); f
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(_menu) fuFecharMenu(); else if(document.getElementById('fu-ov')) fuFechar(); else if(FU.pan&&!document.querySelector('#drawer.aberto')) fuPainelFechar(); });
 
 /* ── ações da barra ── */
-function fuFunil(fid){ if(FU.fid===fid) return; FU.f={}; FU.linha=''; FU.origem=''; FU.cong=false; FU.fid=fid; irPara(fid==='mfo'?'fu-mfo':'fu-vi'); }
+function fuFunil(fid){ if(FU.fid===fid) return; FU.tags={}; FU.f={}; FU.linha=''; FU.origem=''; FU.cong=false; FU.fid=fid; irPara(fid==='mfo'?'fu-mfo':'fu-vi'); }
 function fuFiltro(k){ FU.f[k]=!FU.f[k]; render(); fuRefiltros(); }
-function fuTirar(k){ if(k==='@toca') FU.toca=''; else if(k==='@origem') FU.origem=''; else if(k==='@dono') FU.dono=''; else if(k==='@linha') FU.linha=''; else FU.f[k]=false; render(); }
-function fuLimpar(){ FU.f={}; FU.origem=''; FU.dono=''; FU.toca=''; FU.linha=''; render(); fuRefiltros(); }
+function fuTirar(k){ if(k[0]==='#') delete FU.tags[k.slice(1)]; else if(k==='@toca') FU.toca=''; else if(k==='@origem') FU.origem=''; else if(k==='@dono') FU.dono=''; else if(k==='@linha') FU.linha=''; else FU.f[k]=false; render(); }
+function fuLimpar(){ FU.tags={}; FU.f={}; FU.origem=''; FU.dono=''; FU.toca=''; FU.linha=''; render(); fuRefiltros(); }
 function fuOrigem(v){ FU.origem=v; render(); fuRefiltros(); }
 function fuDono(v){ FU.dono=v; render(); fuRefiltros(); }
 function fuTocaF(v){ FU.toca=v; render(); fuRefiltros(); }
@@ -1411,6 +1433,16 @@ function fuBusca(v){ FU.q=v; clearTimeout(_qT); _qT=setTimeout(()=>{ render(); c
 
 /* ── autotestes (rodam no lpSelfCheck do portão) ── */
 function fuSelfTests(ok){
+  { /* TAGS-FILTRO-V1 · JOINT-V1 */
+    const _t=FU.tags, _f=FU.f, _q=FU.q; let r1=false,r2=false,r3=false,h='',erro='';
+    try{ FU.f={}; FU.q=''; const a={id:'fu-j1',nome:'Fulano Um',funil:'nn',etapa:'P/C',tags:'VIP, médico',pm:1000,tarefas:[],interacoes:[]}, b={id:'fu-j2',nome:'Beltrano Dois',funil:'nn',etapa:'P/C',tags:'vip',pm:1000,tarefas:[],interacoes:[]};
+      const L=[a,b].map(c=>({c,i:fuInfo(c,'vi')}));
+      FU.tags={vip:'VIP'}; r1=L.filter(x=>fuPassa(x.c,x.i)).length===2; FU.tags={vip:'VIP',medico:'médico'}; r1=r1&&L.filter(x=>fuPassa(x.c,x.i)).length===1&&ativos().some(x=>x[0]==='#vip'&&x[1]==='Tag: VIP');
+      FU.tags={}; if(typeof jointFator==='function'&&jointLigado()){ const t0=paDe(a); a.joint=true; r2=paDe(a)===t0/2&&somaPA([a,b])===t0*1.5&&jointOn(a)&&FILTROS.joint[1](a)&&!FILTROS.joint[1](b); a.joint_pct=30; r2=r2&&Math.round(paDe(a))===Math.round(t0*0.3); h=cardHtml({c:a,i:fuInfo(a,'vi')},'vi'); r3=/Joint 30%/.test(h)&&/sua parte 30%/.test(h); }
+      else { r2=r3=true; }
+    }catch(e){ erro=String(e&&e.message||e); } finally{ FU.tags=_t; FU.f=_f; FU.q=_q; }
+    ok('TAGS-FILTRO-V1: tag marcada nos Filtros deixa só quem tem a tag; duas tags = quem tem as duas; vira chip "Tag: …" na barra'+(erro?' — '+erro:''), !erro&&r1&&/fu-grp lin/.test(String(filtrosHtml))&&/tagsFiltroHtml\(lista\)/.test(String(filtrosHtml)));
+    ok('JOINT-V1: negócio em joint conta só a parte dele (50% padrão, joint_pct manda) no PA do card e na soma da coluna; o prêmio digitado continua o total; selo e filtro "Em joint"'+(erro?' — '+erro:''), !erro&&r2&&r3&&/fuJoint\(/.test(String(fuTocaMenu))); }
   { const _C=COLS, ids=cfg('vi').map(e=>e.id), inv=ids.slice().reverse(); let a='',b2='',c3='',d4='';
     try{ COLS={vi:{ordem:inv,ocultas:[ids[1]]}}; a=colsDe('vi').ordem.join()+'|'+colsDe('vi').ocultas.join();                       /* antiga, sem base → cede */
       COLS={vi:{ordem:inv,ocultas:[],base:ids.slice()}}; b2=colsDe('vi').ordem.join();                                               /* base = funil de hoje → vale a pessoal */
@@ -1552,5 +1584,5 @@ Object.assign(W,{fuEstrela,fuAnceVoltar,fuAnceCrit,fuInfoPop,fuAgendarModal,fuAg
 Object.assign(W,{fuStarsHtml:starsHtml,fuMfoBlocosHtml:mfoBlocos,fuCss,fuModal,fuColsDe:colsDe,fuColMenu,fuColLado,fuColPara,fuTocaOutro,fuTocaOutroOk,fuColEsconder,fuEtapaNova,fuEtapaCriar,fuEtapaRenomear,fuEtapaRenOk,fuEtapaCor,fuEtapaCorOk,fuSalvoAplicar,fuSalvoApagar,fuSalvoSalvar,fuFeito,fuOrdemMenu,fuSoltar});
 Object.assign(W,{fuTocaHtml:tocaHtml,fuCicloHtml:cicloHtml,fuInfo,fuTocaMenu,fuToca,fuTocaF,fxCriarFicha,fxCarregar,FX_STATE:FX,fuAvancar,fuCiclo,fuTaxas,viewFunilNovo,fuSincLegado,fuSelfTests,fuPrefsSubir,fuPrefsAplicar,fuDestino,fuVoltaLegado,fuPopulacao,
   fuAbrir,fuMover,fuMotivoOk,fuMoverMenu,fuLigar,fuZap,fuRegistrar,fuDelay,fuFiltrosAbrir,fuColunas,fuColVer,fuColMover,fuColPadrao,fuMais,fuDesempenho,fuExportar,
-  fuFechar,fuFecharMenu,fuFunil,fuFiltro,fuTirar,fuLimpar,fuOrigem,fuDono,fuLinha,fuCong,fuModo,fuOrdem,fuEnc,fuTab,fuBusca,fuTabOrd,fuTabOrdSel,fuEtapaSel,fuFamMenu,fuFamJunto,fuFamSair,fuFamSel,fuTagMenu,fuTagPor,fuTagNova,fuSel,fuSelTodos,fuSelLimpar,fuUnirAbrir,fuUnirOk,fuDupVer,fuDupAcao,fuFundir,fuTagsDe:tagsDe,fuAvatarHtml:avatarHtml,fuFotoCarregar:fotoCarregar,FU_FOTO:FOTO});
+  fuFechar,fuFecharMenu,fuFunil,fuFiltro,fuTirar,fuLimpar,fuOrigem,fuDono,fuLinha,fuCong,fuModo,fuOrdem,fuEnc,fuTab,fuBusca,fuTabOrd,fuTabOrdSel,fuEtapaSel,fuFamMenu,fuFamJunto,fuFamSair,fuFamSel,fuTagF,fuJoint,fuTagMenu,fuTagPor,fuTagNova,fuSel,fuSelTodos,fuSelLimpar,fuUnirAbrir,fuUnirOk,fuDupVer,fuDupAcao,fuFundir,fuTagsDe:tagsDe,fuAvatarHtml:avatarHtml,fuFotoCarregar:fotoCarregar,FU_FOTO:FOTO});
 })();

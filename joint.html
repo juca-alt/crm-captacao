@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f2b4c">
+<title>Negócios em joint</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- JOINT-V1 · portal do parceiro de joint (14/12/2026). Palavra dele: "gerar um link de acesso… que ele [o parceiro] consiga
+     acessar o sistema com essa visão de joint, pra acompanhar os deles… parecido com o que a gente montou pra parceiros".
+     SÓ LEITURA. O parceiro entra por link mágico (sem senha) e vê SÓ os negócios marcados como joint COM ELE: nome, etapa,
+     PA do plano, a parte dele e o próximo passo. Telefone, renda, histórico e o resto do funil não chegam aqui.
+     O isolamento é do BANCO (view joint_portal + joint_portal_eu — rascunho em supabase/migrations/joint_v1_portal.sql,
+     AINDA NÃO RODADO). Enquanto isso, ?demo=1 mostra a tela com nomes inventados, sem tocar o banco. -->
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#14202b;--mut:#5d6b78;--linha:#e2e7ee;--azul:#2563eb;--azul-bg:#dbeafe;--verde:#15803d;--verde-bg:#dcfce7;--roxo:#6d28d9;--roxo-bg:#ede9fe;--cinza-bg:#eef1f5;--hero1:#0f2b4c;--hero2:#1d4ed8;--sombra:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+.btn{font:inherit;border-radius:12px;border:1px solid var(--linha);background:var(--card);color:var(--tx);padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn-p{background:var(--azul);border-color:var(--azul);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:18px;padding:18px;box-shadow:var(--sombra)}
+.mut{color:var(--mut);font-size:13px}
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;border-radius:22px;padding:20px}
+.hero h1{margin:0;font-size:20px}
+.hero .ola{opacity:.85;font-size:13.5px;margin-top:2px}
+.hero-top{display:flex;gap:12px;align-items:center}
+.hero-ic{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+.sair{margin-left:auto;background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.num{background:rgba(255,255,255,.12);border-radius:14px;padding:12px}
+.num span{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
+.num b{display:block;font-size:22px;margin-top:2px}
+.num i{font-style:normal;font-size:12px;opacity:.8}
+.demo{background:#fef3c7;color:#92400e;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+h2{font-size:15px;margin:22px 4px 10px;display:flex;gap:8px;align-items:center}
+h2 .q{font-size:12px;background:var(--cinza-bg);color:var(--mut);border-radius:99px;padding:2px 9px;font-weight:600}
+.busca{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--linha);border-radius:12px;margin-top:14px;background:var(--card);color:var(--tx)}
+.lista{background:var(--card);border:1px solid var(--linha);border-radius:16px;overflow:hidden;box-shadow:var(--sombra)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;color:var(--mut);font-weight:700;padding:10px 12px;background:var(--cinza-bg);white-space:nowrap}
+td{padding:12px;border-top:1px solid var(--linha);vertical-align:middle}
+.r{text-align:right;white-space:nowrap}
+.nome{display:flex;gap:10px;align-items:center}
+.av{flex:0 0 34px;width:34px;height:34px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.et{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--azul-bg);color:#1d4ed8;white-space:nowrap}
+.et.ok{background:var(--verde-bg);color:var(--verde)}.et.fim{background:var(--cinza-bg);color:var(--mut)}
+.parte{font-weight:800;color:var(--roxo)}
+.px{font-size:12.5px;color:var(--mut)}
+.cards{display:none}
+details.lista>summary{cursor:pointer;padding:14px 16px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:44px}
+details.lista>summary .mut{font-weight:400}
+.vazio{padding:26px 14px;text-align:center;color:var(--mut)}
+.login{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:16px auto 0}
+.login input{font:inherit;font-size:16px;min-height:44px;padding:9px 12px;border:1px solid var(--linha);border-radius:12px}
+@media(max-width:760px){
+  .nums{grid-template-columns:1fr 1fr}.nums .num:first-child{grid-column:1/-1}
+  table{display:none}
+  .cards{display:flex;flex-direction:column}
+  .cd{padding:14px;border-top:1px solid var(--linha);display:flex;flex-direction:column;gap:8px}
+  .cards>.cd:first-child{border-top:0}
+  .cd-t{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .cd-v{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+  .cd-v b{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"><div class="card">Carregando…</div></div></div>
+<script>
+'use strict';
+const SB_URL='https://cjieobmdpqcupzdpckef.supabase.co';
+const SB_KEY='sb_publishable_B1yApF8NUHh0BRpKzoIWIQ_ukZFs9kR';
+const DEMO=/[?&]demo=1/.test(location.search);
+let sb=null; if(!DEMO){ try{ sb=window.supabase.createClient(SB_URL,SB_KEY); }catch(e){ console.warn('supabase indisponível',e); } }
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
+const dBR=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||'')); return m?m[3]+'/'+m[2]:''; };
+const ini=n=>{ const p=String(n||'').trim().split(/\s+/).filter(Boolean); return p.length?(p[0][0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase():'—'; };
+const cor=n=>{ let h=0; for(const ch of String(n||'')) h=(h*31+ch.charCodeAt(0))%360; return 'hsl('+h+',45%,42%)'; };
+let EU=null, NEG=[], Q='', DOB={};
+
+/* nomes inventados — só pra ele validar a tela */
+const DEMO_NEG=[
+  {id:'d1',nome:'Fulano Exemplo Moura',etapa:'P/C',grupo:'andamento',pm:1000,pct:50,prox_quando:'2026-12-16',prox_tit:'Apresentar proposta'},
+  {id:'d2',nome:'Beltrana Exemplo Almeida',etapa:'C2',grupo:'andamento',pm:650,pct:50,prox_quando:'2026-12-18',prox_tit:'Fechamento'},
+  {id:'d3',nome:'Sicrano Exemplo Santos',etapa:'OI',grupo:'andamento',pm:0,pct:50,prox_quando:'',prox_tit:''},
+  {id:'d4',nome:'Maria Exemplo Sousa',etapa:'UW Emissão',grupo:'andamento',pm:1480,pct:50,prox_quando:'2026-12-15',prox_tit:'Acompanhar subscrição'},
+  {id:'d5',nome:'João Exemplo Lima',etapa:'Apólice Emitida',grupo:'fechado',pm:820,pct:50},
+  {id:'d6',nome:'Ana Exemplo Costa',etapa:'Não',grupo:'encerrado',pm:400,pct:50}];
+
+/* PURA: separa por grupo e soma PA do plano e a parte do parceiro (pm × 12 × pct). Sem prêmio = não soma, mostra "—". */
+function resumo(l){ const pa=n=>(Number(n.pm)||0)*12, parte=n=>pa(n)*(Number(n.pct)||50)/100, g=k=>(l||[]).filter(n=>n.grupo===k);
+  const soma=(x,f)=>x.reduce((s,n)=>s+f(n),0), a=g('andamento'), f=g('fechado'), e=g('encerrado');
+  return {a,f,e,paA:soma(a,pa),parteA:soma(a,parte),paF:soma(f,pa),parteF:soma(f,parte),pa,parte}; }
+
+async function iniciar(){
+  if(DEMO){ EU={nome:'Rodrigo'}; NEG=DEMO_NEG; return render(); }
+  if(!sb){ $('#app').innerHTML='<div class="card">Sem conexão. Tente de novo em instantes.</div>'; return; }
+  const {data:s}=await sb.auth.getSession();
+  if(!s||!s.session) return telaLogin();
+  const r=await sb.rpc('joint_portal_eu');
+  if(r.error||!r.data) return telaSemCadastro(s.session.user.email);
+  EU=r.data; await carregar();
+}
+async function carregar(){
+  const r=await sb.from('joint_portal').select('id,nome,etapa,grupo,pm,pct,prox_quando,prox_tit');
+  if(r.error){ $('#app').innerHTML=`<div class="card">Não consegui carregar os negócios (${esc(r.error.message)}). <button class="btn" onclick="carregar()">Tentar de novo</button></div>`; return; }
+  NEG=r.data||[]; render();
+}
+function topo(sub,sair){ return `<div class="hero"><div class="hero-top"><div class="hero-ic">🤝</div><div><h1>Negócios em joint</h1><div class="ola">${sub}</div></div>${sair?'<button class="btn sair" onclick="sair()">Sair</button>':''}</div>`; }
+function telaLogin(msg){
+  $('#app').innerHTML=topo('Acompanhamento dos negócios em conjunto')+`</div><div class="card login">
+    <b>Entrar</b><div class="mut">Digite o e-mail que você passou pro Gustavo. Chega um link de acesso — sem senha.</div>
+    <input id="em" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com">
+    <button class="btn btn-p" id="bt" onclick="pedirLink()">Receber link de acesso</button>
+    <div class="mut" id="msg">${msg?esc(msg):''}</div></div>`;
+}
+async function pedirLink(){
+  const em=($('#em').value||'').trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(em)){ $('#msg').textContent='Confira o e-mail.'; return; }
+  $('#bt').disabled=true; $('#msg').textContent='Enviando…';
+  const r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0].split('?')[0]}});
+  $('#bt').disabled=false;
+  $('#msg').textContent=r.error?'Não consegui enviar ('+r.error.message+'). Se ainda não recebeu o convite, fale com o Gustavo.':'✓ Link enviado pra '+em+'. Abra o e-mail neste aparelho e toque no link.';
+}
+function telaSemCadastro(email){ $('#app').innerHTML=topo('Acompanhamento dos negócios em conjunto',true)+`</div><div class="card" style="margin-top:16px">O e-mail <b>${esc(email)}</b> ainda não tem acesso liberado. Fale com o Gustavo.</div>`; }
+async function sair(){ if(DEMO){ location.reload(); return; } try{ await sb.auth.signOut(); }catch(_){} location.reload(); }
+function busca(v){ Q=v; render(); const e=$('#q'); if(e){ e.focus(); try{ e.setSelectionRange(v.length,v.length); }catch(_){} } }
+function dobra(k,el){ DOB[k]=!!el.open; }
+
+function linhas(l,R,cls){ return l.map(n=>`<tr><td><div class="nome"><span class="av" style="background:${cor(n.nome)}" aria-hidden="true">${esc(ini(n.nome))}</span><b>${esc(n.nome)}</b></div></td>
+  <td><span class="et ${cls}">${esc(n.etapa||'—')}</span></td><td class="r">${n.pm?brl(n.pm)+'/mês':'—'}</td><td class="r">${n.pm?brl(R.pa(n)):'—'}</td>
+  <td class="r parte">${n.pm?brl(R.parte(n))+' <span class="px">('+(n.pct||50)+'%)</span>':'—'}</td>
+  <td class="px">${n.prox_quando?'📅 '+dBR(n.prox_quando)+(n.prox_tit?' · '+esc(n.prox_tit):''):(cls?'':'sem próximo passo marcado')}</td></tr>`).join(''); }
+function cartoes(l,R,cls){ return l.map(n=>`<div class="cd"><div class="cd-t"><div class="nome"><span class="av" style="background:${cor(n.nome)}" aria-hidden="true">${esc(ini(n.nome))}</span><b>${esc(n.nome)}</b></div><span class="et ${cls}">${esc(n.etapa||'—')}</span></div>
+  <div class="cd-v">${n.pm?`<span>Plano <b style="color:var(--tx)">${brl(R.pa(n))}</b></span><span>Sua parte <b class="parte">${brl(R.parte(n))}</b></span>`:'<span>prêmio ainda não definido</span>'}</div>
+  ${n.prox_quando?`<div class="px">📅 ${dBR(n.prox_quando)}${n.prox_tit?' · '+esc(n.prox_tit):''}</div>`:''}</div>`).join(''); }
+function bloco(l,R,cls){ return l.length?`<table><thead><tr><th>Cliente</th><th>Etapa</th><th class="r">Prêmio</th><th class="r">PA do plano</th><th class="r">Sua parte</th><th>Próximo passo</th></tr></thead><tbody>${linhas(l,R,cls)}</tbody></table><div class="cards">${cartoes(l,R,cls)}</div>`:'<div class="vazio">Nada aqui.</div>'; }
+
+function render(){
+  const q=Q.trim().toLowerCase(), l=q?NEG.filter(n=>String(n.nome||'').toLowerCase().includes(q)||String(n.etapa||'').toLowerCase().includes(q)):NEG, R=resumo(l);
+  $('#app').innerHTML=`${DEMO?'<div class="demo">Demonstração com nomes inventados — é assim que o parceiro vai ver. Nada aqui vem do banco.</div>':''}
+    ${topo('Olá, '+esc((EU&&EU.nome)||'parceiro')+' — negócios que você toca com o Gustavo',true)}
+      <div class="nums"><div class="num"><span>Em andamento</span><b>${R.a.length}</b><i>${R.a.filter(n=>!n.pm).length?R.a.filter(n=>!n.pm).length+' sem prêmio definido':'todos com prêmio'}</i></div>
+        <div class="num"><span>PA dos planos</span><b>${brl(R.paA)}</b><i>em andamento</i></div>
+        <div class="num"><span>Sua parte</span><b>${brl(R.parteA)}</b><i>em andamento · ${brl(R.parteF)} já fechado</i></div></div></div>
+    <input id="q" class="busca" type="search" placeholder="Buscar cliente ou etapa…" value="${esc(Q)}" oninput="busca(this.value)">
+    <h2>Em andamento <span class="q">${R.a.length}</span></h2><div class="lista">${bloco(R.a,R,'')}</div>
+    <details class="lista" style="margin-top:14px" ${DOB.f?'open':''} ontoggle="dobra('f',this)"><summary>✓ Fechados <span class="q" style="background:var(--verde-bg);color:var(--verde);border-radius:99px;padding:2px 9px;font-size:12px">${R.f.length}</span><span class="mut">sua parte ${brl(R.parteF)}</span></summary>${bloco(R.f,R,'ok')}</details>
+    <details class="lista" style="margin-top:14px" ${DOB.e?'open':''} ontoggle="dobra('e',this)"><summary>Encerrados <span class="mut">${R.e.length} · não seguiram</span></summary>${bloco(R.e,R,'fim')}</details>
+    <div class="mut" style="margin:16px 4px 0">Só acompanhamento: para mudar etapa ou valor, fale com o Gustavo.</div>`;
+}
+if(sb) sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_IN'&&!EU) iniciar(); });
+iniciar();
+</script>
+</body>
+</html>

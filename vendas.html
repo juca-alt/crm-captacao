@@ -12,7 +12,7 @@
      repo: mata o 404 do favicon e dá "adicionar à tela de início" no celular.
      Service worker ficou de fora de propósito: é a única peça capaz de
      prender o app numa versão antiga, e essa decisão é do Gustavo. -->
-<title>CRM SeguroComJucá · v8.106 · Vendas LP</title>
+<title>CRM SeguroComJucá · v8.107 · Vendas LP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ================================================================
@@ -1892,7 +1892,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 <!-- FUNIL-UNICO-V1 · T3: o quadro dos 2 funis novos mora em arquivo próprio (não briga com a sessão paralela) -->
 <!-- VER-COMO-V3 (08/11): "usar o app como" — carrega ANTES do script principal (o filtro de rede tem que existir antes do cliente Supabase) -->
 <script src="modulos/ver-como.js?v=20261109a"></script>
-<script src="modulos/funil-unico.js?v=20261124a"></script>
+<script src="modulos/funil-unico.js?v=20261214a"></script>
 <!-- AGENDA-GLOBAL-V1 (26/10): Agenda & Tarefas no padrão do Global mora em arquivo próprio -->
 <script src="modulos/agenda-global.js?v=20261123c"></script>
 <script src="modulos/ficha-ux2.js?v=20261123a"></script>
@@ -2905,8 +2905,16 @@ function pmPadraoVale(c){ if(!c||pmInformado(c)||pmZerado(c)||!c.etapa||ETAPAS_E
     if(L===ETAPAS_BC_FLUXO&&L.indexOf(c.etapa)<1) return false; }   /* na Base, a 1ª etapa (Clientes Ativos) é a carteira parada, não negociação */
   return true; }
 function pmDe(c){ const n=pmInformado(c); return n? n : (pmPadraoVale(c)? PM_PADRAO : 0); }
-function paDe(c){ return pmDe(c)*PA_MESES; }
-function somaPM(lista){ return (lista||[]).reduce((t,c)=>t+pmDe(c),0); }
+/* JOINT-V1 (14/12/2026, palavra dele: "uma habilitação, que é uma negociação em joint… boto o PA total, um plano de R$ 1.000,
+   mas o sistema ajusta no card, ciente de que é joint: pra mim conta só 50%, como também no somatório geral dos funis").
+   c.joint=true marca o negócio; c.joint_pct (padrão 50) é a MINHA parte; c.joint_com = com quem (a mesma chave do "quem toca").
+   O prêmio digitado (c.pm) continua sendo o TOTAL do plano; a parte entra em tudo que soma PA (paDe, somaPM/somaPA, ponderado,
+   coluna do quadro). Muda número → só na base dele (chave joint) até liberar. */
+function jointEh(c){ return !!(c&&c.joint)&&novoOn('joint'); }
+function jointPct(c){ const n=Number(c&&c.joint_pct); return isFinite(n)&&n>0&&n<=100? n : 50; }
+function jointFator(c){ return jointEh(c)? jointPct(c)/100 : 1; }
+function paDe(c){ return pmDe(c)*PA_MESES*jointFator(c); }
+function somaPM(lista){ return (lista||[]).reduce((t,c)=>t+pmDe(c)*jointFator(c),0); }
 function somaPA(lista){ return somaPM(lista)*PA_MESES; }
 /* aceita "600", "600,50", "1.200,00" e "R$ 1.200" */
 function pmEhZero(txt){ return /^\s*(r\$)?\s*0+([.,]0+)?\s*$/i.test(String(txt==null?'':txt)); }   /* PM-ZERO-V1: "0", "0,00", "R$ 0" */
@@ -2918,7 +2926,7 @@ function valorTag(c){
   if(pmZerado(c)) return `<span class="vneg" style="background:#f1f5f9;color:#64748b;cursor:pointer" onclick="event.stopPropagation();abrirContatoPM('${esc(c.id)}')" title="Você zerou o prêmio: este negócio não soma no funil — toque pra informar um valor">R$ 0 · sem negócio</span>`;
   const pm=pmDe(c); if(!pm) return '';
   const pad=pmPadraoVale(c);   /* PM-PADRAO-V1: o padrão aparece marcado e continua clicável pra informar o negociado */
-  return `<span class="vneg${pad?' vneg-pad':''}"${pad?` onclick="event.stopPropagation();abrirContatoPM('${esc(c.id)}')" style="cursor:pointer"`:''} title="${pad?'Prêmio padrão (mínimo base da Prudential, R$ 250/mês) — toque pra informar o negociado':'Prêmio mensal × '+PA_MESES+' = prêmio anual (PA)'}">${brlCurto(pm)}/mês · <b>PA ${brlCurto(paDe(c))}</b>${pad?' · <i>padrão</i>':''}</span>`;
+  return `<span class="vneg${pad?' vneg-pad':''}"${pad?` onclick="event.stopPropagation();abrirContatoPM('${esc(c.id)}')" style="cursor:pointer"`:''} title="${pad?'Prêmio padrão (mínimo base da Prudential, R$ 250/mês) — toque pra informar o negociado':'Prêmio mensal × '+PA_MESES+' = prêmio anual (PA)'}">${brlCurto(pm)}/mês · <b>PA ${brlCurto(paDe(c))}</b>${jointEh(c)?` <i title="Negócio em joint: o plano inteiro é PA ${brlCurto(pm*PA_MESES)}; a sua parte (${jointPct(c)}%) é a que soma no funil">· sua parte ${jointPct(c)}%</i>`:''}${pad?' · <i>padrão</i>':''}</span>`;
 }
 function estrelasHtml(n){ let h=''; for(let i=1;i<=5;i++) h+=`<span class="${i<=n?'':'off'}">★</span>`; return `<span class="estrelas">${h}</span>`; }
 /* ── ANCE: estrelas derivadas dos critérios (fallback: estrelas manuais antigas) ── */
@@ -18431,6 +18439,7 @@ const MODS={
    Início, um campo da ficha, uma coluna — que é onde a maior parte do que ele
    pede nasce. */
 const NOVO_SO_MEU={
+  'joint':{o:'🤝 Negócio em joint: marca no card (menu de quem toca), o PA do plano conta só a sua parte (50%) no card e nos somatórios do funil; filtro "Em joint"',desde:'2026-12-14'},   /* JOINT-V1 */
   'atraso-global':{o:'⚠️ Lista de Atraso no formato do Global: cartões-número que filtram, abas Em atraso/Resolvidos, tabela com avatar, "+N apólices", pílula de dias, Agrupar por pagador e cartões no celular (mesmos números e mesma ficha)',desde:'2026-12-07'},   /* ATRASO-GLOBAL-V1 */
   /* 'cotacao' — LIBERADA em 01/12/2026 (palavra dele: "validei, pode liberar pro Daniel"). Vive dentro do módulo `planos`: vê quem tem Planos & Simulações ligado (hoje ele e o Daniel; Victor e Rebeca estão com o módulo desligado). */
   'foto-wa':{o:'📷 Foto do WhatsApp nos contatos do funil novo (lista, card do quadro e ficha) — vem do sync da Umbler, casa pelo telefone',desde:'2026-11-23'},   /* FOTO-WA-V1 */
@@ -22419,7 +22428,7 @@ function lpSelfCheck(){
     { const _p=PERFIL, _so=SO.itens, _ev=SO_EV;
       try{
         PERFIL={email:'eu@x.com',papel:'admin',modulos:{}}; SO_EV={};
-        const hj=atHojeISO(), d=n=>{ const x=atHojeLocal(); x.setDate(x.getDate()-n); return x.toISOString().slice(0,10)+'T09:00:00Z'; };
+        const hj=atHojeISO(), d=n=>{ const x=atHojeLocal(); x.setDate(x.getDate()-n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)+'T09:00:00Z'; };   /* data LOCAL: toISOString() volta um dia em fuso à frente do UTC (14/12, Mac dele em GMT+1) */
         const s1={id:'s1',segurado:'Fulano De Tal',acao:'executar',tipo:'cobranca_erro',area:'prudential_cobranca',prazo_area_dias:7,prazo:d(3).slice(0,10),aberta_em:d(10),status:'aberta',proxima_acao:'Prudential reativar débito',bola_com:'area',ultimo_toque_em:d(5)};
         const s2={id:'s2',segurado:'Beltrana Silva',acao:'consultar',tipo:'beneficio_app',area:'prudential_beneficios',prazo_area_dias:10,aberta_em:d(2),status:'aberta',ultimo_toque_em:d(0)};
         const s3={id:'s3',segurado:'Sicrano',acao:'executar',tipo:'alt_pag',area:'lm',prazo_area_dias:3,aberta_em:d(20),status:'executada',encerrada_em:d(15)};
@@ -23969,7 +23978,8 @@ ok('reunião: aplicar duas vezes na MESMA tarefa não move duas etapas', (()=>{
     /* GC-44 (08/09): anotações da reunião entram na ficha (t.notas) e na timeline ao finalizar */
     ok('GC-44: finalizar reunião com anotações grava na tarefa e cria nota na linha do tempo', (()=>{ const c={id:'g44',nome:'Reun Teste',etapa:'OI/FF',funil:'nn',interacoes:[],tarefas:[]}; const t={id:'tt',tipo:'reuniao',quando:'2026-01-01',feito:null,notas:'',interacoes:[]}; c.tarefas.push(t); const n0=interacoesDe(c).length; reunAplicar(c,t,'sem_avanco',null,'cliente pediu proposta enxuta'); return t.notas==='cliente pediu proposta enxuta'&&interacoesDe(c).some(i=>i.k==='nota'&&/Anota/.test(i.l)&&/enxuta/.test(i.l))&&interacoesDe(c).length===n0+2; })());
     /* GC-25 (08/09): lembrete flexível de reunião (véspera/no dia) com msg pronta pro cliente */
-    ok('GC-25: agendar reunião gera tarefa de lembrete pro cliente (véspera) com msg da data da reunião', (()=>{ const _c=S.contatos; try{ const c={id:'g25',nome:'Cli Teste',telefone:'81999998888',tarefas:[],interacoes:[]}; S.contatos=[c]; const t=tarAgendarLembrete('g25','2026-12-10','15:00','vespera'); const msg=t?tarWaMsg(c,t):''; return !!t&&t.quando==='2026-12-09'&&t.tipo==='whats'&&t.lembrarReuniao&&t.lembrarReuniao.quando==='2026-12-10'&&/lembrar/i.test(msg)&&/10\/12/.test(msg)&&tarAgendarLembrete('g25','2026-12-10','','nao')===null; } finally{ S.contatos=_c; } })());
+    ok('GC-25: agendar reunião gera tarefa de lembrete pro cliente (véspera) com msg da data da reunião', (()=>{ const _c=S.contatos; try{ const c={id:'g25',nome:'Cli Teste',telefone:'81999998888',tarefas:[],interacoes:[]}; S.contatos=[c]; const R=isoAddDias(hojeISO(),30), V=isoAddDias(R,-1);   /* data futura relativa: a fixa (10/12/2026) venceu e a véspera no passado vira hoje */
+      const t=tarAgendarLembrete('g25',R,'15:00','vespera'); const msg=t?tarWaMsg(c,t):''; return !!t&&t.quando===V&&t.tipo==='whats'&&t.lembrarReuniao&&t.lembrarReuniao.quando===R&&/lembrar/i.test(msg)&&msg.indexOf(R.slice(8,10)+'/'+R.slice(5,7))>=0&&tarAgendarLembrete('g25',R,'','nao')===null; } finally{ S.contatos=_c; } })());
     /* GC-29 (08/09): resumo do TA — nome nunca abordado = sem nenhum resultado logado */
     ok('GC-29: SitPlan acha nomes nunca abordados (sem resultado logado) e sabe puxar pra lista', (()=>{ const frio={interacoes:[]}, ligou={interacoes:[{k:'lig_atendida',dia:hojeISO()}]}, zap={interacoes:[{k:'whatsapp',dia:hojeISO()}]}, soEtapa={interacoes:[{k:'etapa',para:'TA',dia:hojeISO()}]}; return typeof spPuxarNaoAbord==='function'&&typeof spNaoAbordados==='function'&&!spAbordado(frio)&&spAbordado(ligou)&&spAbordado(zap)&&!spAbordado(soEtapa); })());
     /* GC-38 (08/09): autoassinatura no fim de toda mensagem pronta (vazia = sem rabo) */
